@@ -69,10 +69,10 @@ Cấu trúc một entry:
 ## 3. Lệnh ghi và ID đặc biệt
 
 ```text
-XADD zalopay:audit:events MAXLEN ~ 100000 * v 2 event_type call.updated json { ... }
-XGROUP CREATE zalopay:audit:events presence-pg $ MKSTREAM
-XREADGROUP GROUP presence-pg worker-1 COUNT 100 BLOCK 5000 STREAMS zalopay:audit:events >
-XACK zalopay:audit:events presence-pg 1729400000000-0
+XADD pbx:audit:events MAXLEN ~ 100000 * v 2 event_type call.updated json { ... }
+XGROUP CREATE pbx:audit:events presence-pg $ MKSTREAM
+XREADGROUP GROUP presence-pg worker-1 COUNT 100 BLOCK 5000 STREAMS pbx:audit:events >
+XACK pbx:audit:events presence-pg 1729400000000-0
 ```
 
 | ID | Ý nghĩa |
@@ -96,7 +96,7 @@ Mỗi lần giao hoặc `XCLAIM` / `XAUTOCLAIM`, delivery count tăng. `XPENDING
 Process chết sau khi nhận và trước khi `XACK`: entry vẫn pending. Consumer khác gọi `XAUTOCLAIM` (Redis 6.2+) với `min-idle-time` lớn hơn thời gian xử lý bình thường, nhận entry đó, xử lý, rồi `XACK`.
 
 ```text
-XAUTOCLAIM zalopay:audit:events presence-pg worker-2 60000 0-0 COUNT 50
+XAUTOCLAIM pbx:audit:events presence-pg worker-2 60000 0-0 COUNT 50
 ```
 
 `60000` là idle tối thiểu 60 giây. `0-0` là con trỏ duyệt PEL. Lệnh trả con trỏ tiếp theo; lặp đến khi hết.
@@ -151,7 +151,7 @@ AOF `everysec` vẫn có thể mất khoảng một giây lệnh cuối khi đĩ
 
 ## 8. Best practice
 
-**Thứ tự theo entity.** Nhiều consumer trong một group xử lý song song thì hai entry của cùng `sdk_call_id` có thể vào hai worker và xong không đúng thứ tự. Khi thứ tự theo cuộc gọi là bất biến, chọn một trong hai: một consumer cho group đó, hoặc một stream cho mỗi khóa (`zalopay:call:stream:{sdk_call_id}` hay shard hữu hạn `...:{hash % N}`). Mọi event của một cuộc phải rơi vào cùng một stream. Group trên các stream khác nhau không giữ thứ tự chéo stream.
+**Thứ tự theo entity.** Nhiều consumer trong một group xử lý song song thì hai entry của cùng `sdk_call_id` có thể vào hai worker và xong không đúng thứ tự. Khi thứ tự theo cuộc gọi là bất biến, chọn một trong hai: một consumer cho group đó, hoặc một stream cho mỗi khóa (`pbx:call:stream:{sdk_call_id}` hay shard hữu hạn `...:{hash % N}`). Mọi event của một cuộc phải rơi vào cùng một stream. Group trên các stream khác nhau không giữ thứ tự chéo stream.
 
 **Một group cho một đích.** Flusher PostgreSQL, audit, và indexer là ba group. Chúng không lấy mất entry của nhau. Worker scale trong một group chỉ khi việc chia entry không phá thứ tự.
 
@@ -163,7 +163,7 @@ AOF `everysec` vẫn có thể mất khoảng một giây lệnh cuối khi đĩ
 
 **Đừng nhét blob lớn.** Stream nhớ mọi entry đến lúc trim. File ghi âm để object storage, stream chỉ giữ id.
 
-**Cluster.** Nhiều key phải cùng slot thì dùng hash tag, ví dụ `{zalopay}:audit`. Một stream nóng vẫn nằm một shard. 20 event/giây của tổng đài không cần shard. Hàng trăm nghìn event/giây thì shard có chủ đích, chấp nhận hết thứ tự toàn cục.
+**Cluster.** Nhiều key phải cùng slot thì dùng hash tag, ví dụ `{pbx}:audit`. Một stream nóng vẫn nằm một shard. 20 event/giây của tổng đài không cần shard. Hàng trăm nghìn event/giây thì shard có chủ đích, chấp nhận hết thứ tự toàn cục.
 
 **Quan sát.** `XINFO GROUPS` lấy `pending` và `lag`. `XINFO CONSUMERS` lấy idle. Alert khi lag tăng liên tục hoặc một consumer idle trong lúc pending của nó không giảm.
 
@@ -185,14 +185,14 @@ Ba tầng: 3CX là sự thật, Redis DB 7 là projection tái tạo được, P
 
 | Key hoặc channel | Kiểu | TTL |
 |---|---|---|
-| `zalopay:call:active:{sdk_call_id}` | STRING envelope `call.updated` | 4 giờ, heartbeat `EXPIRE` |
-| `zalopay:call:index` | SET id | không |
-| `zalopay:agent:{ext}` và `zalopay:agent:index` | STRING + SET | snapshot 4 giờ |
-| `zalopay:queue:{number}` và `zalopay:queue:index` | STRING + SET | 4 giờ, không dùng TTL 60 giây |
-| `zalopay:meta:heartbeat` | STRING | 30 giây, refresh 15 giây |
-| `zalopay:call:events`, `zalopay:agent:events`, `zalopay:queue:events`, `zalopay:sys:events` | Pub/Sub | không lưu |
+| `pbx:call:active:{sdk_call_id}` | STRING envelope `call.updated` | 4 giờ, heartbeat `EXPIRE` |
+| `pbx:call:index` | SET id | không |
+| `pbx:agent:{ext}` và `pbx:agent:index` | STRING + SET | snapshot 4 giờ |
+| `pbx:queue:{number}` và `pbx:queue:index` | STRING + SET | 4 giờ, không dùng TTL 60 giây |
+| `pbx:meta:heartbeat` | STRING | 30 giây, refresh 15 giây |
+| `pbx:call:events`, `pbx:agent:events`, `pbx:queue:events`, `pbx:sys:events` | Pub/Sub | không lưu |
 
-`zalopay:queue:events` là ống truyền. Queue tổng đài nằm ở `zalopay:queue:{number}`.
+`pbx:queue:events` là ống truyền. Queue tổng đài nằm ở `pbx:queue:{number}`.
 
 Mỗi mutation serialize một JSON rồi `MULTI` trên `IDatabase`: `SET` hoặc `DEL`, `SADD` hoặc `SREM`, rồi `IDatabase.Publish` cùng byte đó. `ISubscriber.Publish` đi connection khác, không vào `MULTI`, nên UI có thể thấy event mới trong lúc `GET` còn bản cũ. `call.removed` là `DEL` + `SREM` + publish, không `SET`. `sys.resync` chỉ publish. `seq` tăng trong process, restart về 1. Fingerprint bỏ `ts`, `seq`, `updated_at` và sort legs, queue, ext trước khi so.
 
@@ -215,7 +215,7 @@ Mở Stream ở project này khi một worker phải ghi `agent_presence_session
 MULTI
 SET snapshot EX 14400
 SADD index
-XADD zalopay:presence:events MAXLEN ~ N * json <envelope>
+XADD pbx:presence:events MAXLEN ~ N * json <envelope>
 PUBLISH channel <cùng envelope>
 EXEC
 ```

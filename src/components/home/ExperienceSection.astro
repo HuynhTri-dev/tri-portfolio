@@ -11,8 +11,8 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
     return {
       labelEn: "CLIENT ENGAGEMENTS & SYSTEMS",
       labelVi: "DỰ ÁN KHÁCH HÀNG & PHÂN HỆ",
-      valueEn: `${item.projects.length} Projects: Sacombank Voicebot · Vietmap · ZaloPay`,
-      valueVi: `${item.projects.length} Dự án: Voicebot Sacombank · Vietmap · ZaloPay`,
+      valueEn: `${item.projects.length} Enterprise Projects: Banking Voicebot · Telephony · Fintech`,
+      valueVi: `${item.projects.length} Dự án: Voicebot Ngân hàng · Tổng đài · Fintech`,
     };
   }
   if (item.model === "product") {
@@ -91,7 +91,7 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
                 <div class="connected-product-header">
                   <span class="product-label" data-en={scope.labelEn} data-vi={scope.labelVi}>{scope.labelEn}</span>
                   {item.clientPartners && item.clientPartners.length > 0 && (
-                    <div class="client-mini-avatars" title="Sacombank · Vietmap · ZaloPay · Aqua · Nam A Bank · TNEX">
+                    <div class="client-mini-avatars" title="Enterprise Banking · Telematics · Fintech · Consumer Electronics CRM">
                       {item.clientPartners.slice(0, 4).map((c) => (
                         <div class="client-mini-icon" title={c.name}>
                           <img src={c.logo} alt={c.name} loading="lazy" />

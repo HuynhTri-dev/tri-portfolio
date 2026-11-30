@@ -37,8 +37,8 @@ export const DOMAIN_META: Record<string, DomainMetaItem> = {
     color: "#a855f7",
     proofs: [
       {
-        labelEn: "Sacombank & Nam Á Bank AI Voicebot PoC",
-        labelVi: "PoC Voicebot AI Ngân hàng Sacombank & Nam Á",
+        labelEn: "Tier-1 & Commercial Banking AI Voicebot PoC",
+        labelVi: "PoC Voicebot AI Hệ thống Ngân hàng Thương mại",
         href: "/experience/idb",
       },
       {
@@ -109,8 +109,8 @@ export const DOMAIN_META: Record<string, DomainMetaItem> = {
     color: "#06b6d4",
     proofs: [
       {
-        labelEn: "Sacombank Voicebot Requirements & PoC Signoff",
-        labelVi: "Đặc tả Yêu cầu & Nghiệm thu PoC Sacombank",
+        labelEn: "Enterprise Banking Voicebot Requirements & PoC Signoff",
+        labelVi: "Đặc tả Yêu cầu & Nghiệm thu PoC Ngân hàng",
         href: "/experience/idb",
       },
       {
@@ -171,9 +171,9 @@ export const ARTICLE_TITLE_FALLBACKS: Record<
     vi: "Đường ống Voicebot < 800ms: Pipecat AI, WebRTC & ElevenLabs",
     category: "AI & Voicebots",
   },
-  "sacombank-voicebot-poc": {
-    en: "Sacombank Banking AI Voicebot: Barge-In, Noise Cancellation & VAD",
-    vi: "PoC Voicebot Ngân hàng Sacombank: Khử vọng, Ngắt lời Tức thì & VAD",
+  "banking-voicebot-poc": {
+    en: "Enterprise Banking AI Voicebot: Barge-In, Noise Cancellation & VAD",
+    vi: "PoC Voicebot Ngân hàng: Khử vọng, Ngắt lời Tức thì & VAD",
     category: "AI & Voicebots",
   },
   "langgraph-multi-agent-rag": {

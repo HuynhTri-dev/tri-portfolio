@@ -1,9 +1,9 @@
 ---
-title: "Nhật ký thực chiến dự án Sacombank: 5 bài học xương máu khi tích hợp hệ thống ngân hàng"
-description: "Hệ thống hóa 5 bài học thực tế từ dự án Sacombank: đọc và chất vấn tài liệu sớm, tư duy tổng quan thay vì làm theo task, khoảng cách DEV/UAT/Production (bài học API Kibana), hỏi sâu nghiệp vụ trước khi xây móng, và quản trị độ phức tạp đa bên trong hệ thống ngân hàng."
+title: "Nhật ký thực chiến dự án Enterprise: 5 bài học xương máu khi tích hợp hệ thống ngân hàng"
+description: "Hệ thống hóa 5 bài học thực tế từ các dự án tích hợp hệ thống ngân hàng: đọc và chất vấn tài liệu sớm, tư duy tổng quan thay vì làm theo task, khoảng cách DEV/UAT/Production (bài học API logging/monitoring), hỏi sâu nghiệp vụ trước khi xây móng, và quản trị độ phức tạp đa bên."
 pubDate: 2026-11-22
 thumbnail: "/images/blog/default.png"
-thumbnailAlt: "Nhật ký thực chiến và 5 bài học tích hợp hệ thống ngân hàng Sacombank"
+thumbnailAlt: "Nhật ký thực chiến và 5 bài học tích hợp hệ thống ngân hàng"
 hashtags:
   - Engineering
   - Banking
@@ -12,11 +12,11 @@ hashtags:
   - Guidelines
 seoKeywords:
   - kinh nghiệm làm dự án ngân hàng
-  - tích hợp hệ thống Sacombank
-  - UAT khác Production Kibana API
+  - tích hợp hệ thống ngân hàng
+  - UAT khác Production API logging
   - thu thập yêu cầu nghiệp vụ khách hàng
   - quản trị rủi ro tích hợp đa bên
-draft: true
+draft: false
 isKnowledgeBase: true
 kbCategory: "guidelines"
 targetAgents:
@@ -24,14 +24,14 @@ targetAgents:
   - cursor
   - codex
   - anti
-summaryForAgents: "Five non-negotiable engineering guardrails from the Sacombank integration project: (1) Never defer reading integration docs or blindly trust AI to interpret undocumented API drift—verify ambiguities immediately; (2) Map end-to-end architecture and blast radius instead of executing isolated tasks; (3) Treat DEV/UAT/PROD parity as false by default (Kibana API passed UAT but failed silently in PROD)—enforce environment diff tables and fail-fast smoke checks; (4) Complete business discovery before coding because clients speak business, not code dependencies; (5) Estimate timelines around multi-team banking stakeholders, infra/security gates, and approval workflows."
+summaryForAgents: "Five non-negotiable engineering guardrails from enterprise banking integration projects: (1) Never defer reading integration docs or blindly trust AI to interpret undocumented API drift—verify ambiguities immediately; (2) Map end-to-end architecture and blast radius instead of executing isolated tasks; (3) Treat DEV/UAT/PROD parity as false by default (a logging/monitoring API passed UAT but failed silently in PROD)—enforce environment diff tables and fail-fast smoke checks; (4) Complete business discovery before coding because clients speak business, not code dependencies; (5) Estimate timelines around multi-team banking stakeholders, infra/security gates, and approval workflows."
 ---
 
 ## Bối cảnh: Vì sao phải viết lại bài này để "lưu truyền"
 
-Làm dự án cho ngân hàng không giống làm một sản phẩm nội bộ hay một ứng dụng web thông thường. Ở đó, mỗi dòng code bạn viết ra không đứng một mình — nó nằm giữa mê cung của tài liệu tích hợp, hạ tầng bảo mật nhiều lớp, dữ liệu thật khổng lồ, và hàng loạt phòng ban phối hợp.
+Làm dự án cho ngân hàng và các hệ thống doanh nghiệp lớn không giống làm một sản phẩm nội bộ hay một ứng dụng web thông thường. Ở đó, mỗi dòng code bạn viết ra không đứng một mình — nó nằm giữa mê cung của tài liệu tích hợp, hạ tầng bảo mật nhiều lớp, dữ liệu thật khổng lồ, và hàng loạt phòng ban phối hợp.
 
-Những cú vấp trong dự án **Sacombank** không phải vì không biết code. Phần lớn đến từ **tâm lý chủ quan** và **thiếu quy trình kiểm soát đầu vào — đầu ra**. Nếu không hệ thống hóa thành nguyên tắc cứng, rất dễ tự ru ngủ bản thân bằng những câu quen thuộc kiểu *"có doc rồi"*, *"chạy UAT ổn rồi"*, hay *"làm tới đâu hỏi tới đó"* — rồi lại lặp đúng vết xe đổ ở dự án tiếp theo.
+Những cú vấp trong một dự án **tích hợp hệ thống ngân hàng** không phải vì không biết code. Phần lớn đến từ **tâm lý chủ quan** và **thiếu quy trình kiểm soát đầu vào — đầu ra**. Nếu không hệ thống hóa thành nguyên tắc cứng, rất dễ tự ru ngủ bản thân bằng những câu quen thuộc kiểu *"có doc rồi"*, *"chạy UAT ổn rồi"*, hay *"làm tới đâu hỏi tới đó"* — rồi lại lặp đúng vết xe đổ ở dự án tiếp theo.
 
 Bài viết này là bản **kim chỉ nam bắt buộc** cho chính mình trong mọi dự án enterprise và banking về sau.
 
@@ -81,9 +81,9 @@ Trước khi nhận hoặc triển khai bất kỳ hạng mục nào, phải tr�
 
 ## Bài học 3: Khoảng cách giữa DEV, UAT và Production lớn hơn bạn nghĩ
 
-### Cú vấp thực tế: Câu chuyện API Kibana
+### Cú vấp thực tế: Câu chuyện API Logging / Monitoring
 
-Trong dự án, có trường hợp tích hợp **API Kibana** được kiểm thử trên **UAT thành công mỹ mãn**. Mọi kịch bản test đều xanh, không báo lỗi. Nhưng khi đưa lên **Production**, API lại **gặp lỗi**, và nghiêm trọng hơn là **phát hiện chậm trễ**.
+Trong dự án, có trường hợp tích hợp **API hệ thống logging / monitoring** được kiểm thử trên **UAT thành công mỹ mãn**. Mọi kịch bản test đều xanh, không báo lỗi. Nhưng khi đưa lên **Production**, API lại **gặp lỗi**, và nghiêm trọng hơn là **phát hiện chậm trễ**.
 
 Bài học này đánh sập một ngộ nhận kinh điển của kỹ sư: *"UAT đã pass rồi thì Production chắc chắn chạy y chang."*
 
@@ -101,7 +101,7 @@ Bài học này đánh sập một ngộ nhận kinh điển của kỹ sư: *"U
 
 ### Nguyên tắc hành động bắt buộc
 
-- **Không bao giờ mặc định 3 môi trường giống nhau.** Với mọi tích hợp ngoài (đặc biệt là logging, monitoring, gateway, core API như Kibana), phải có bảng đối chiếu cấu hình `DEV` vs `UAT` vs `PROD`.
+- **Không bao giờ mặc định 3 môi trường giống nhau.** Với mọi tích hợp ngoài (đặc biệt là hệ thống logging, monitoring, gateway, core API), phải có bảng đối chiếu cấu hình `DEV` vs `UAT` vs `PROD`.
 - **Thiết kế cơ chế Fail-Fast & Alert-Fast trên Production:** Ngay khi go-live hoặc chạy job tích hợp trên Production, phải có **Smoke Test có kiểm soát** và **cảnh báo tức thì** (alert khi HTTP status khác `2xx`, timeout, hoặc dữ liệu trả về rỗng bất thường). Không để hệ thống chết âm thầm cho đến khi khách hàng hay team vận hành phát hiện.
 
 ---

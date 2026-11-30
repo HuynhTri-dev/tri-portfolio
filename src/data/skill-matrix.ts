@@ -135,7 +135,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         summaryVi: "Điều phối trạng thái hội thoại độ trễ thấp, ngắt lời tức thì (barge-in) và tích hợp API ngân hàng.",
         keywords: ["voicebot", "pipecat", "asterisk", "telephony", "realtimeai", "webrtc"],
         proofs: [
-          { labelEn: "IDB · Sacombank Voicebot", labelVi: "IDB · Voicebot Sacombank", href: "/experience/idb" },
+          { labelEn: "IDB · Tier-1 Bank Voicebot", labelVi: "IDB · Voicebot Ngân hàng", href: "/experience/idb" },
           { labelEn: "Pipecat Production Guide", labelVi: "Cẩm nang Pipecat Production", href: "/blog/pipecat-voicebot-production-guide" },
         ],
       },
@@ -167,7 +167,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         summaryVi: "Ánh xạ CallID/linkedid qua nhiều chặng chuyển máy, cấu hình slin16 và chống thất thoát sự kiện tổng đài.",
         keywords: ["pbx", "telephony", "asterisk", "3cx", "kafka-pbx", "zalocallmonitor"],
         proofs: [
-          { labelEn: "Vietmap 3CX Multi-Leg", labelVi: "Vietmap 3CX Multi-Leg", href: "/experience/idb" },
+          { labelEn: "Enterprise 3CX Multi-Leg", labelVi: "Enterprise 3CX Multi-Leg", href: "/experience/idb" },
           { labelEn: "PBX Event Streaming", labelVi: "Kiến trúc PBX Streaming", href: "/blog/kafka-pbx-event-streaming-architecture" },
         ],
       },
@@ -199,7 +199,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         summaryVi: "Background worker bền bỉ kết nối sự kiện tổng đài 3CX sang RabbitMQ và bảng giám sát Redis.",
         keywords: ["redis", "zalocallmonitor", "telephony", "pbx", "stream"],
         proofs: [
-          { labelEn: "ZaloPay Call Monitor", labelVi: "ZaloPay Call Monitor", href: "/experience/idb" },
+          { labelEn: "Fintech Call Monitor", labelVi: "Fintech Call Monitor", href: "/experience/idb" },
           { labelEn: "Redis Stream Wallboard", labelVi: "Redis Stream Wallboard", href: "/blog/redis-stream-theory-and-best-practices" },
         ],
       },
@@ -230,7 +230,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         keywords: ["pipecat", "voicebot", "elevenlabs", "ollama", "webrtc", "realtimeai", "asterisk"],
         proofs: [
           { labelEn: "Asterisk 22 + Pipecat Guide", labelVi: "Tích hợp Asterisk 22 + Pipecat", href: "/blog/voicebot-asterisk-pipecat-elevenlabs-ollama" },
-          { labelEn: "Sacombank Voicebot Core", labelVi: "Voicebot Ngân hàng Sacombank", href: "/experience/idb" },
+          { labelEn: "Enterprise Bank Voicebot Core", labelVi: "Voicebot Ngân hàng TMCP", href: "/experience/idb" },
         ],
       },
       {
@@ -339,7 +339,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         keywords: ["redis", "redisstream", "zalocallmonitor", "realtime", "cache"],
         proofs: [
           { labelEn: "Redis Stream Best Practices", labelVi: "Lý thuyết & Thực chiến Redis Stream", href: "/blog/redis-stream-theory-and-best-practices" },
-          { labelEn: "Aqua & ZaloPay Call Monitor", labelVi: "Giám sát Cuộc gọi Aqua & ZaloPay", href: "/experience/idb" },
+          { labelEn: "Enterprise CRM & Fintech Monitor", labelVi: "Giám sát Cuộc gọi CRM & Fintech", href: "/experience/idb" },
         ],
       },
       {
@@ -400,7 +400,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         summaryVi: "Đặc tả yêu cầu chuẩn INVEST, sơ đồ tuần tự/trạng thái và hồ sơ bàn giao vận hành doanh nghiệp.",
         keywords: ["architecture", "systemarchitecture", "documentation", "product"],
         proofs: [
-          { labelEn: "ZaloPay & NOL Handover Specs", labelVi: "Hồ sơ Bàn giao ZaloPay & NOL", href: "/experience/idb" },
+          { labelEn: "Fintech & NOL Handover Specs", labelVi: "Hồ sơ Bàn giao Fintech & NOL", href: "/experience/idb" },
           { labelEn: "ViNar System Specification", labelVi: "Đặc tả Hệ thống ViNar", href: "/experience/vinagreen" },
         ],
       },
@@ -431,7 +431,7 @@ export const SKILL_MATRIX_BRANCHES: SkillDomainBranch[] = [
         summaryVi: "Nghiệp vụ tất toán khoản vay (NOL), ủy quyền ký số pháp lý và cây ý định giao dịch ngân hàng số.",
         keywords: ["banking", "fintech", "voicebot", "finance"],
         proofs: [
-          { labelEn: "Sacombank · Nam Á · TNEX", labelVi: "Sacombank · Nam Á · TNEX", href: "/experience/idb" },
+          { labelEn: "Commercial & Digital Banks", labelVi: "Ngân hàng TMCP & Ngân hàng Số", href: "/experience/idb" },
         ],
       },
       {
