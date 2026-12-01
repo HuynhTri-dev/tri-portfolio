@@ -131,7 +131,7 @@ const getModelPill = (item: (typeof experiences)[0]) => {
   }
 
   .section-index {
-    color: var(--brand-green);
+    color: var(--wood-soft);
     font-family: var(--font-mono);
     font-size: 0.65rem;
     letter-spacing: 0.12em;
@@ -162,14 +162,16 @@ const getModelPill = (item: (typeof experiences)[0]) => {
     flex-direction: column;
     padding: 30px;
     border-radius: 20px;
-    background: linear-gradient(160deg, rgb(14 30 23 / 70%), rgb(7 16 12 / 85%));
+    background:
+      linear-gradient(155deg, rgb(224 163 107 / 6%), transparent 42%),
+      linear-gradient(160deg, rgb(24 27 20 / 82%), rgb(14 17 13 / 92%));
     border: 1px solid var(--border-default);
     transition: transform var(--duration-fast) ease, border-color var(--duration-fast) ease;
   }
 
   .exp-overview-card:hover {
     transform: translateY(-4px);
-    border-color: rgb(24 199 133 / 45%);
+    border-color: var(--wood-soft);
   }
 
   .exp-card-top {

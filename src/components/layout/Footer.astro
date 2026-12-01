@@ -25,14 +25,21 @@ const { isHome = false } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    border-top: 1px solid var(--border-default);
+    border-top: 1px solid var(--border-wood);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: var(--text-xs, 0.75rem);
     letter-spacing: 0.06em;
   }
 
-  .site-footer a { color: var(--text-secondary); }
+  .site-footer a {
+    color: var(--wood-soft);
+    transition: color var(--duration-fast) ease;
+  }
+
+  .site-footer a:hover {
+    color: var(--brand-soft);
+  }
 
   @media (max-width: 540px) {
     .site-footer {

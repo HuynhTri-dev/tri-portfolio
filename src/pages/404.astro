@@ -184,15 +184,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     width: 100%;
     padding: 48px 44px;
     border-radius: var(--radius-feature, 24px);
-    background: linear-gradient(165deg, rgb(15 32 24 / 85%), rgb(5 12 9 / 92%));
-    border: 1px solid var(--border-default);
+    background:
+      radial-gradient(circle at 80% 10%, rgb(224 163 107 / 10%), transparent 45%),
+      linear-gradient(165deg, rgb(24 27 20 / 88%), rgb(14 17 13 / 94%));
+    border: 1px solid var(--border-wood);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    box-shadow: 0 24px 60px -15px rgb(0 0 0 / 75%), 0 0 35px -5px rgb(24 199 133 / 12%);
+    box-shadow: 0 24px 60px -15px rgb(0 0 0 / 75%), 0 0 35px -5px rgb(224 163 107 / 14%);
   }
 
   .kicker-wrap {
@@ -235,17 +237,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     font-weight: 900;
     line-height: 0.9;
     letter-spacing: -0.06em;
-    background: linear-gradient(180deg, #f2f7f4 0%, #75e6b2 45%, #18c785 80%, #0d402e 100%);
+    background: linear-gradient(180deg, #f6f4ee 0%, #f2c594 45%, #22d68a 82%, #114734 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 28px rgb(24 199 133 / 35%));
+    filter: drop-shadow(0 0 28px rgb(224 163 107 / 32%));
     user-select: none;
   }
 
   .radar-crosshair {
     position: absolute;
     inset: -12px;
-    border: 1px dashed rgb(24 199 133 / 22%);
+    border: 1px dashed rgb(224 163 107 / 32%);
     border-radius: 50%;
     pointer-events: none;
     animation: rotateSlow 30s linear infinite;

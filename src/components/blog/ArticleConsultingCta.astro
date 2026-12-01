@@ -91,10 +91,12 @@ const { articleCategory = "general" } = Astro.props;
     max-width: 980px;
     margin: 64px auto 0;
     padding: 36px 40px;
-    border: 1px solid rgb(24 199 133 / 28%);
+    border: 1px solid var(--border-wood);
     border-radius: var(--radius-standard, 12px);
-    background: linear-gradient(145deg, rgba(2, 14, 9, 0.94) 0%, rgba(3, 26, 17, 0.85) 100%);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(24, 199 133, 0.2);
+    background:
+      radial-gradient(circle at 90% 10%, rgb(224 163 107 / 12%), transparent 44%),
+      linear-gradient(145deg, rgba(22, 24, 18, 0.94) 0%, rgba(18, 16, 13, 0.92) 100%);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(242, 197, 148, 0.14);
     overflow: hidden;
   }
 
@@ -105,7 +107,7 @@ const { articleCategory = "general" } = Astro.props;
     left: 0;
     width: 100%;
     height: 3px;
-    background: linear-gradient(90deg, transparent, #18c785 40%, #4eedb0 70%, transparent);
+    background: linear-gradient(90deg, transparent, var(--wood-soft) 30%, var(--brand-green) 70%, transparent);
   }
 
   .cta-header {
@@ -185,16 +187,16 @@ const { articleCategory = "general" } = Astro.props;
     flex-direction: column;
     gap: 10px;
     padding: 18px;
-    border: 1px solid rgb(24 199 133 / 15%);
+    border: 1px solid var(--border-default);
     border-radius: 8px;
-    background: rgb(24 199 133 / 4%);
+    background: rgb(196 126 73 / 6%);
     transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
   }
 
   .service-card:hover {
     transform: translateY(-2px);
-    border-color: rgb(24 199 133 / 35%);
-    background: rgb(24 199 133 / 8%);
+    border-color: var(--wood-soft);
+    background: rgb(224 163 107 / 12%);
   }
 
   .service-icon {
@@ -204,8 +206,8 @@ const { articleCategory = "general" } = Astro.props;
     width: 34px;
     height: 34px;
     border-radius: 6px;
-    background: rgb(24 199 133 / 12%);
-    color: #4eedb0;
+    background: rgb(224 163 107 / 16%);
+    color: var(--wood-bright);
     font-size: 0.95rem;
   }
 

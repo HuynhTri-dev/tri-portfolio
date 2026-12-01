@@ -7,13 +7,13 @@ import type { SkillRank } from "../../../data/skill-matrix";
 import type { DomainMetaItem } from "./types";
 
 export const RANK_COLOR_MAP: Record<SkillRank, string> = {
-  S: "#18c785",
-  A: "#38bdf8",
-  B: "#a855f7",
-  C: "#94a3b8",
-  D: "#64748b",
-  E: "#475569",
-  F: "#334155",
+  S: "#22d68a",
+  A: "#e0a36b",
+  B: "#f2c594",
+  C: "#a89f91",
+  D: "#8c7a6b",
+  E: "#6b5d50",
+  F: "#4a4037",
 };
 
 export const DOMAIN_META: Record<string, DomainMetaItem> = {

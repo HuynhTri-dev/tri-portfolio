@@ -182,8 +182,8 @@ const anchor = (id: string) => (isHome ? `#${id}` : `/#${id}`);
     padding-top: 18px;
     background: linear-gradient(
       to bottom,
-      rgb(5 11 9 / 93%),
-      rgb(5 11 9 / 68%),
+      rgb(12 16 13 / 92%),
+      rgb(16 18 14 / 68%),
       transparent
     );
     backdrop-filter: blur(16px);
@@ -210,10 +210,12 @@ const anchor = (id: string) => (isHome ? `#${id}` : `/#${id}`);
     padding-inline: 16px;
     border: 1px solid var(--border-wood);
     border-radius: var(--radius-pill);
-    background: rgb(5 13 10 / 84%);
+    background:
+      linear-gradient(135deg, rgb(196 126 73 / 10%), transparent 45%),
+      rgb(22 19 15 / 88%);
     box-shadow:
-      inset 0 0 0 1px rgb(24 199 133 / 4%),
-      0 16px 50px rgb(0 0 0 / 28%);
+      inset 0 1px 0 rgb(242 197 148 / 12%),
+      0 16px 50px rgb(0 0 0 / 32%);
   }
 
   .nav-frame > a:not(.home-medallion) {
@@ -266,20 +268,25 @@ const anchor = (id: string) => (isHome ? `#${id}` : `/#${id}`);
     height: 102px;
     justify-self: center;
     align-self: center;
-    border: 6px solid var(--wood-dark);
+    border: 6px solid var(--wood-natural);
     border-radius: 50%;
     background:
       radial-gradient(
-        circle at 45% 35%,
-        rgb(24 199 133 / 24%),
-        transparent 46%
+        circle at 45% 30%,
+        rgb(224 163 107 / 22%),
+        transparent 52%
       ),
-      #081610;
+      radial-gradient(
+        circle at 50% 80%,
+        rgb(34 214 138 / 18%),
+        transparent 56%
+      ),
+      #16130f;
     box-shadow:
-      inset 0 0 0 1px rgb(184 136 96 / 65%),
-      inset 0 0 0 5px rgb(24 199 133 / 10%),
-      0 0 0 1px rgb(24 199 133 / 45%),
-      0 14px 40px rgb(0 0 0 / 45%);
+      inset 0 0 0 1px rgb(242 197 148 / 72%),
+      inset 0 0 0 5px rgb(196 126 73 / 16%),
+      0 0 0 1px rgb(34 214 138 / 45%),
+      0 14px 40px rgb(0 0 0 / 48%);
     text-decoration: none;
   }
 

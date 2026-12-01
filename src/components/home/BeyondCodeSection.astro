@@ -104,7 +104,9 @@ const visualStories = [
     overflow: hidden;
     border-radius: 20px;
     border: 1px solid var(--border-default);
-    background: linear-gradient(170deg, rgb(13 28 21 / 78%), rgb(6 14 11 / 92%));
+    background:
+      linear-gradient(155deg, rgb(224 163 107 / 6%), transparent 42%),
+      linear-gradient(170deg, rgb(24 27 20 / 84%), rgb(14 17 13 / 94%));
     cursor: pointer;
     transition:
       transform var(--duration-normal) ease,
@@ -114,8 +116,8 @@ const visualStories = [
 
   .beyond-card:hover {
     transform: translateY(-4px);
-    border-color: var(--border-active);
-    box-shadow: 0 18px 36px -10px rgb(0 0 0 / 62%), 0 0 22px -6px rgb(24 199 133 / 15%);
+    border-color: var(--wood-soft);
+    box-shadow: 0 18px 36px -10px rgb(0 0 0 / 62%), 0 0 22px -6px rgb(224 163 107 / 22%);
   }
 
   .beyond-card:focus-within {
@@ -144,7 +146,7 @@ const visualStories = [
   .beyond-media-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(5 11 9 / 12%) 0%, rgb(6 14 11 / 92%) 100%);
+    background: linear-gradient(180deg, rgb(16 14 11 / 12%) 0%, rgb(15 17 13 / 92%) 100%);
     pointer-events: none;
   }
 
@@ -154,9 +156,9 @@ const visualStories = [
     left: 12px;
     padding: 4px 10px;
     border-radius: var(--radius-pill);
-    background: rgb(5 11 9 / 84%);
-    border: 1px solid rgb(117 230 178 / 28%);
-    color: var(--brand-soft);
+    background: rgb(22 18 14 / 86%);
+    border: 1px solid var(--border-wood);
+    color: var(--wood-bright);
     font-family: var(--font-mono);
     font-size: var(--text-micro, 0.7rem);
     font-weight: 600;

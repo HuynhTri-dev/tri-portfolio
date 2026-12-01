@@ -147,7 +147,9 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
     padding: 26px 28px 24px;
     border-radius: 20px;
     border: 1px solid var(--border-default);
-    background: linear-gradient(160deg, rgb(15 32 24 / 70%), rgb(6 14 11 / 85%));
+    background:
+      linear-gradient(155deg, rgb(224 163 107 / 6%), transparent 42%),
+      linear-gradient(160deg, rgb(24 27 20 / 82%), rgb(14 17 13 / 92%));
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     transition:
@@ -158,8 +160,8 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
 
   .experience-card:hover {
     transform: translateY(-4px);
-    border-color: rgb(24 199 133 / 45%);
-    box-shadow: 0 16px 36px -10px rgb(0 0 0 / 60%), 0 0 24px -4px rgb(24 199 133 / 12%);
+    border-color: var(--wood-soft);
+    box-shadow: 0 16px 36px -10px rgb(0 0 0 / 60%), 0 0 24px -4px rgb(224 163 107 / 20%);
   }
 
   .card-inner-top {

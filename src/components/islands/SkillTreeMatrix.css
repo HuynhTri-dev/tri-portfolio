@@ -5,21 +5,22 @@
  */
 
 .skill-matrix {
-  --matrix-accent: #18c785;
-  --matrix-soft: #6ee7b7;
-  --matrix-glow: rgba(24, 199, 133, 0.2);
+  --matrix-accent: #22d68a;
+  --matrix-soft: #7ff0ba;
+  --matrix-glow: rgba(224, 163, 107, 0.22);
 
   position: relative;
   margin-bottom: 36px;
   padding: 28px;
   border-radius: 22px;
   background:
-    radial-gradient(circle at 12% 0%, var(--matrix-glow), transparent 45%),
-    linear-gradient(168deg, rgba(13, 29, 22, 0.86), rgba(6, 14, 11, 0.94));
-  border: 1px solid rgba(24, 199, 133, 0.28);
+    radial-gradient(circle at 12% 0%, rgba(34, 214, 138, 0.16), transparent 45%),
+    radial-gradient(circle at 88% 8%, var(--matrix-glow), transparent 45%),
+    linear-gradient(168deg, rgba(24, 27, 20, 0.9), rgba(14, 17, 13, 0.96));
+  border: 1px solid var(--border-wood);
   box-shadow:
     0 20px 44px -16px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(242, 197, 148, 0.08);
   overflow: hidden;
 }
 
@@ -89,8 +90,8 @@
 .skill-matrix__legend-box {
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgba(4, 11, 8, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(22, 18, 14, 0.78);
+  border: 1px solid rgba(224, 163, 107, 0.22);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -115,9 +116,9 @@
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(24, 199, 133, 0.4);
-  background: rgba(24, 199, 133, 0.12);
-  color: #6ee7b7;
+  border: 1px solid var(--border-wood);
+  background: rgba(224, 163, 107, 0.14);
+  color: var(--wood-bright);
   font-family: var(--font-mono);
   font-size: var(--text-xs, 0.75rem);
   cursor: pointer;

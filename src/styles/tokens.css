@@ -7,26 +7,32 @@
 :root {
   color-scheme: dark;
 
-  --forest-black: #050b09;
-  --deep-background: #07110d;
-  --elevated-background: #0b1713;
-  --forest-deep: #0b3d2e;
-  --brand-green: #18c785;
-  --brand-soft: #75e6b2;
-  --technical-blue: #3b82f6;
-  --technical-soft: #7cb7ff;
-  --wood-dark: #7d553d;
-  --wood-natural: #94684c;
-  --wood-soft: #b88860;
+  --forest-black: #0a100c;
+  --deep-background: #101813;
+  --elevated-background: #17211a;
+  --wood-surface: #1c1611;
+  --forest-deep: #114734;
+  --brand-green: #22d68a;
+  --brand-soft: #7ff0ba;
+  --brand-glow: rgb(34 214 138 / 28%);
+  --technical-blue: #4f9cf9;
+  --technical-soft: #93c5fd;
+  --wood-deep: #4a3020;
+  --wood-dark: #8c5a3c;
+  --wood-natural: #c47e49;
+  --wood-soft: #e0a36b;
+  --wood-bright: #f2c594;
+  --wood-glow: rgb(224 163 107 / 24%);
 
-  --text-main: #f2f7f4;
-  --text-secondary: #b6c3bc;
-  --text-muted: #8b9c93;
+  --text-main: #f6f4ee;
+  --text-secondary: #cdc7bc;
+  --text-muted: #9e978a;
 
-  --border-default: rgb(142 190 166 / 20%);
-  --border-active: rgb(24 199 133 / 65%);
-  --border-blue: rgb(59 130 246 / 55%);
-  --border-wood: rgb(184 136 96 / 48%);
+  --border-default: rgb(212 169 125 / 24%);
+  --border-active: rgb(34 214 138 / 70%);
+  --border-blue: rgb(79 156 249 / 48%);
+  --border-wood: rgb(224 163 107 / 54%);
+  --border-wood-strong: rgb(242 197 148 / 72%);
 
   --radius-small: 12px;
   --radius-standard: 18px;

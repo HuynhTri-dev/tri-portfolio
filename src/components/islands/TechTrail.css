@@ -5,36 +5,36 @@
  */
 
 .tech-island {
-  --grove-accent: #18c785;
-  --grove-soft: #75e6b2;
-  --grove-glow: rgba(24, 199, 133, 0.14);
+  --grove-accent: #22d68a;
+  --grove-soft: #7ff0ba;
+  --grove-glow: rgba(34, 214, 138, 0.16);
   display: grid;
   grid-template-columns: minmax(250px, 0.58fr) minmax(0, 1.42fr);
   gap: 18px;
 }
 
 .tech-island[data-capability="AI"] {
-  --grove-accent: #3b82f6;
-  --grove-soft: #93c5fd;
-  --grove-glow: rgba(59, 130, 246, 0.15);
+  --grove-accent: #e0a36b;
+  --grove-soft: #f2c594;
+  --grove-glow: rgba(224, 163, 107, 0.18);
 }
 
 .tech-island[data-capability="DT"] {
-  --grove-accent: #a855f7;
-  --grove-soft: #d8b4fe;
-  --grove-glow: rgba(168, 85, 247, 0.15);
+  --grove-accent: #c47e49;
+  --grove-soft: #e0a36b;
+  --grove-glow: rgba(196, 126, 73, 0.18);
 }
 
 .tech-island[data-capability="DV"] {
   --grove-accent: #f59e0b;
   --grove-soft: #fcd34d;
-  --grove-glow: rgba(245, 158, 11, 0.14);
+  --grove-glow: rgba(245, 158, 11, 0.15);
 }
 
 .tech-island[data-capability="UI"] {
-  --grove-accent: #2dd4bf;
-  --grove-soft: #99f6e4;
-  --grove-glow: rgba(45, 212, 191, 0.14);
+  --grove-accent: #7ff0ba;
+  --grove-soft: #f2c594;
+  --grove-glow: rgba(127, 240, 186, 0.15);
 }
 
 .trail-tabs {
@@ -49,7 +49,7 @@
   bottom: 30px;
   left: 30px;
   width: 1px;
-  background: linear-gradient(var(--wood-natural), var(--grove-accent), var(--technical-blue));
+  background: linear-gradient(var(--wood-soft), var(--grove-accent), var(--wood-natural));
   box-shadow: 0 0 22px var(--grove-glow);
   transition: background 320ms ease;
 }
@@ -82,10 +82,10 @@
 }
 
 .trail-tab[aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--grove-accent) 42%, transparent);
+  border-color: color-mix(in srgb, var(--grove-accent) 45%, var(--border-wood));
   background:
-    linear-gradient(90deg, var(--grove-glow), rgb(59 130 246 / 3%)),
-    rgb(255 255 255 / 1.5%);
+    linear-gradient(90deg, var(--grove-glow), rgb(224 163 107 / 6%)),
+    rgb(255 255 255 / 2%);
   color: var(--text-main);
   box-shadow:
     inset 3px 0 0 var(--grove-soft),
@@ -100,10 +100,10 @@
   width: 62px;
   height: 62px;
   place-items: center;
-  border: 4px solid var(--wood-dark);
+  border: 4px solid var(--wood-natural);
   border-radius: 50%;
-  background: #091812;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--grove-accent) 42%, transparent);
+  background: #171410;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--grove-accent) 48%, transparent);
 }
 
 .trail-node i {

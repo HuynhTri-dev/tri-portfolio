@@ -48,11 +48,11 @@ const { isHome = true } = Astro.props;
   }
 
   const CAPABILITY_PALETTES: Record<string, { core: number; accent: number }> = {
-    BE: { core: 0x18c785, accent: 0x38bdf8 },
-    AI: { core: 0x3b82f6, accent: 0x60a5fa },
-    DT: { core: 0xa855f7, accent: 0x38bdf8 },
-    DV: { core: 0xf59e0b, accent: 0x18c785 },
-    UI: { core: 0x2dd4bf, accent: 0x75e6b2 },
+    BE: { core: 0x22d68a, accent: 0xe0a36b },
+    AI: { core: 0xe0a36b, accent: 0x7ff0ba },
+    DT: { core: 0xc47e49, accent: 0x22d68a },
+    DV: { core: 0xf2c594, accent: 0x22d68a },
+    UI: { core: 0x7ff0ba, accent: 0xe0a36b },
   };
 
   /**
@@ -76,7 +76,7 @@ const { isHome = true } = Astro.props;
 
     // --- Scene & Atmospheric Bioluminescent Fog ---
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050b09, 0.021);
+    scene.fog = new THREE.FogExp2(0x0c110d, 0.019);
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
@@ -108,25 +108,25 @@ const { isHome = true } = Astro.props;
     keyLight.position.set(8, 14, 10);
     scene.add(keyLight);
 
-    const cyanPointLight = new THREE.PointLight(0x38bdf8, 18, 34);
+    const cyanPointLight = new THREE.PointLight(0xe0a36b, 20, 36);
     cyanPointLight.position.set(-7, 3.5, 2);
     scene.add(cyanPointLight);
 
-    const emeraldPointLight = new THREE.PointLight(0x18c785, 22, 36);
+    const emeraldPointLight = new THREE.PointLight(0x22d68a, 22, 36);
     emeraldPointLight.position.set(7, 3, -12);
     scene.add(emeraldPointLight);
 
-    const movingCoreLight = new THREE.PointLight(0x18c785, 16, 30);
+    const movingCoreLight = new THREE.PointLight(0x22d68a, 16, 30);
     movingCoreLight.position.set(0, 1.2, -16);
     scene.add(movingCoreLight);
 
     // Dedicated beacon spotlight that intensifies near active biome monoliths
-    const beaconSpotLight = new THREE.PointLight(0x4eedb0, 6, 20);
+    const beaconSpotLight = new THREE.PointLight(0x7ff0ba, 6, 20);
     beaconSpotLight.position.set(-5.2, 2.2, 6);
     scene.add(beaconSpotLight);
 
-    const targetCoreColor = new THREE.Color(0x18c785);
-    const targetAccentColor = new THREE.Color(0x38bdf8);
+    const targetCoreColor = new THREE.Color(0x22d68a);
+    const targetAccentColor = new THREE.Color(0xe0a36b);
 
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
@@ -305,29 +305,29 @@ const { isHome = true } = Astro.props;
     const sharedNodeGeo = new THREE.OctahedronGeometry(0.09, 0);
 
     const trunkMat = new THREE.MeshStandardMaterial({
-      color: 0x0c1e16,
-      emissive: 0x05120d,
-      roughness: 0.84,
-      metalness: 0.18,
+      color: 0x6b452d,
+      emissive: 0x26170e,
+      roughness: 0.78,
+      metalness: 0.16,
       flatShading: true,
     });
 
     const nodeMat = new THREE.MeshBasicMaterial({
-      color: 0x75e6b2,
+      color: 0xf2c594,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
     });
 
     const wireframeConeMats = [
       new THREE.LineBasicMaterial({
-        color: 0x2fb88a,
+        color: 0x22d68a,
         transparent: true,
         opacity: 0.46,
       }),
       new THREE.LineBasicMaterial({
-        color: 0x38bdf8,
+        color: 0xe0a36b,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.46,
       }),
     ];
 
@@ -520,21 +520,21 @@ const { isHome = true } = Astro.props;
       });
 
       const randColor = Math.random();
-      if (randColor > 0.76) {
-        // Technical Cyan (#38bdf8)
-        sporeColors[i * 3] = 0.22;
-        sporeColors[i * 3 + 1] = 0.74;
-        sporeColors[i * 3 + 2] = 0.97;
-      } else if (randColor > 0.64) {
-        // Firefly Warm Gold (#facc15)
-        sporeColors[i * 3] = 0.98;
-        sporeColors[i * 3 + 1] = 0.8;
-        sporeColors[i * 3 + 2] = 0.08;
+      if (randColor > 0.62) {
+        // Warm Wood Amber (#e0a36b)
+        sporeColors[i * 3] = 0.88;
+        sporeColors[i * 3 + 1] = 0.64;
+        sporeColors[i * 3 + 2] = 0.42;
+      } else if (randColor > 0.48) {
+        // Firefly Warm Gold (#f2c594)
+        sporeColors[i * 3] = 0.95;
+        sporeColors[i * 3 + 1] = 0.77;
+        sporeColors[i * 3 + 2] = 0.58;
       } else {
-        // Bioluminescent Emerald (#18c785)
-        sporeColors[i * 3] = 0.09;
-        sporeColors[i * 3 + 1] = 0.78;
-        sporeColors[i * 3 + 2] = 0.52;
+        // Bioluminescent Emerald (#22d68a)
+        sporeColors[i * 3] = 0.13;
+        sporeColors[i * 3 + 1] = 0.84;
+        sporeColors[i * 3 + 2] = 0.54;
       }
     }
 
@@ -926,9 +926,9 @@ const { isHome = true } = Astro.props;
     pointer-events: none;
     background: radial-gradient(
       ellipse at 50% 50%,
-      transparent 30%,
-      rgba(5, 11, 9, 0.54) 80%,
-      rgba(5, 11, 9, 0.9) 100%
+      transparent 34%,
+      rgba(12, 16, 13, 0.44) 80%,
+      rgba(10, 14, 11, 0.82) 100%
     );
   }
 </style>

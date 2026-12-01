@@ -110,7 +110,9 @@ const featuredProjects = allProjects.slice(0, 6);
     height: 100%;
     overflow: hidden;
     border-radius: 20px;
-    background: linear-gradient(170deg, rgb(14 30 23 / 72%), rgb(7 16 12 / 88%));
+    background:
+      linear-gradient(155deg, rgb(224 163 107 / 6%), transparent 40%),
+      linear-gradient(170deg, rgb(24 28 21 / 82%), rgb(14 17 13 / 92%));
     border: 1px solid var(--border-default);
     cursor: pointer;
     transition:
@@ -121,8 +123,8 @@ const featuredProjects = allProjects.slice(0, 6);
 
   .project-card:hover {
     transform: translateY(-4px);
-    border-color: rgb(24 199 133 / 50%);
-    box-shadow: 0 18px 38px -10px rgb(0 0 0 / 65%), 0 0 24px -4px rgb(24 199 133 / 15%);
+    border-color: var(--wood-soft);
+    box-shadow: 0 18px 38px -10px rgb(0 0 0 / 62%), 0 0 24px -4px rgb(224 163 107 / 22%);
   }
 
   .project-card:focus-within {
@@ -167,7 +169,7 @@ const featuredProjects = allProjects.slice(0, 6);
   .media-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 42%, rgb(7 16 12 / 94%) 100%);
+    background: linear-gradient(180deg, transparent 42%, rgb(16 18 14 / 94%) 100%);
     pointer-events: none;
   }
 
@@ -180,9 +182,9 @@ const featuredProjects = allProjects.slice(0, 6);
     gap: 7px;
     padding: 5px 11px;
     border-radius: var(--radius-pill);
-    background: rgb(7 16 12 / 86%);
-    border: 1px solid rgb(24 199 133 / 35%);
-    color: #4eedb0;
+    background: rgb(22 19 15 / 88%);
+    border: 1px solid var(--border-wood);
+    color: var(--wood-bright);
     font-family: var(--font-mono);
     font-size: var(--text-xs, 0.75rem);
     font-weight: 600;
@@ -197,8 +199,8 @@ const featuredProjects = allProjects.slice(0, 6);
     right: 14px;
     padding: 5px 10px;
     border-radius: var(--radius-pill);
-    background: rgb(5 11 9 / 80%);
-    border: 1px solid rgb(255 255 255 / 10%);
+    background: rgb(16 18 14 / 84%);
+    border: 1px solid rgb(224 163 107 / 24%);
     color: var(--text-secondary);
     font-family: var(--font-mono);
     font-size: var(--text-micro, 0.7rem);
@@ -211,8 +213,8 @@ const featuredProjects = allProjects.slice(0, 6);
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #18c785;
-    box-shadow: 0 0 6px #18c785;
+    background: var(--brand-green);
+    box-shadow: 0 0 6px var(--brand-green);
   }
 
   .project-card-inner {

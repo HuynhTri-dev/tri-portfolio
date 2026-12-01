@@ -205,8 +205,10 @@ const expertisePills = [
     align-items: center;
     padding: 36px 40px;
     border-radius: 24px;
-    background: linear-gradient(160deg, rgb(16 34 26 / 80%), rgb(7 16 12 / 92%));
-    border: 1px solid var(--border-default);
+    background:
+      radial-gradient(circle at 90% 10%, rgb(224 163 107 / 12%), transparent 42%),
+      linear-gradient(160deg, rgb(24 27 20 / 86%), rgb(14 17 13 / 94%));
+    border: 1px solid var(--border-wood);
     margin-bottom: 32px;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -218,8 +220,8 @@ const expertisePills = [
     height: 130px;
     border-radius: 20px;
     overflow: hidden;
-    border: 2px solid rgb(24 199 133 / 40%);
-    box-shadow: 0 12px 30px -8px rgb(0 0 0 / 60%), 0 0 20px -4px rgb(24 199 133 / 25%);
+    border: 3px solid var(--wood-natural);
+    box-shadow: 0 12px 30px -8px rgb(0 0 0 / 60%), 0 0 24px -4px rgb(224 163 107 / 32%);
   }
 
   .profile-avatar {
