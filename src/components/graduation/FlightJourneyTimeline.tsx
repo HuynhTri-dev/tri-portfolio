@@ -1,11 +1,13 @@
 /**
  * @name FlightJourneyTimeline.tsx
- * @description Scroll-linked paper airplane journey from 2022 to 2026 with flat lineless SVG illustrations
- *              and a heartfelt thank-you section for friends, bosses, and leads.
+ * @description Scroll-linked sinuous S-curve paper airplane flight journey from 2022 to 2026.
+ *              Features natural 3D depth scaling (swooping in from afar, zooming close, and banking
+ *              back into the distance) with altitude-reactive ground shadow and tangent banking.
  */
 
-import React, { useRef } from "react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import React, { useEffect, useRef, useState } from "react";
+import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
+import { AlertTriangle, Plane, Siren } from "lucide-react";
 import { JOURNEY_MILESTONES, THANK_YOU_NOTE } from "../../data/graduation";
 import { MiniPaperPlaneSvg } from "./illustrations/PaperPlaneHeroSvg";
 import {
@@ -13,8 +15,124 @@ import {
   ThankYouIllustration,
 } from "./illustrations/MilestoneIllustrations";
 
+type Point = { x: number; y: number };
+type CubicSegment = { p0: Point; p1: Point; p2: Point; p3: Point };
+
+// Sinuous S-curve flight path in normalized viewBox (0..1000 x 0..2000)
+const FLIGHT_SEGMENTS: CubicSegment[] = [
+  // Entry from afar -> swoop right (2022)
+  { p0: { x: 500, y: 0 }, p1: { x: 690, y: 110 }, p2: { x: 660, y: 260 }, p3: { x: 560, y: 390 } },
+  // Sweep left across center (2023)
+  { p0: { x: 560, y: 390 }, p1: { x: 455, y: 520 }, p2: { x: 330, y: 610 }, p3: { x: 420, y: 770 } },
+  // Sweep right across center (2024)
+  { p0: { x: 420, y: 770 }, p1: { x: 510, y: 930 }, p2: { x: 675, y: 990 }, p3: { x: 585, y: 1170 } },
+  // Sweep left across center (2025)
+  { p0: { x: 585, y: 1170 }, p1: { x: 505, y: 1340 }, p2: { x: 330, y: 1420 }, p3: { x: 430, y: 1600 } },
+  // Final loop banking away into the horizon (2026 -> Thank You)
+  { p0: { x: 430, y: 1600 }, p1: { x: 525, y: 1765 }, p2: { x: 620, y: 1860 }, p3: { x: 500, y: 1990 } },
+];
+
+const FLIGHT_PATH_D = [
+  `M ${FLIGHT_SEGMENTS[0].p0.x} ${FLIGHT_SEGMENTS[0].p0.y}`,
+  ...FLIGHT_SEGMENTS.map(
+    (s) => `C ${s.p1.x} ${s.p1.y}, ${s.p2.x} ${s.p2.y}, ${s.p3.x} ${s.p3.y}`
+  ),
+].join(" ");
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function evaluateFlightPath(progress: number, widthPx: number, heightPx: number) {
+  const p = Math.max(0, Math.min(1, progress));
+  const total = FLIGHT_SEGMENTS.length;
+  const scaled = p * total;
+  const segIndex = Math.min(total - 1, Math.floor(scaled));
+  const t = p === 1 ? 1 : scaled - segIndex;
+  const { p0, p1, p2, p3 } = FLIGHT_SEGMENTS[segIndex];
+
+  const mt = 1 - t;
+  const x =
+    mt * mt * mt * p0.x +
+    3 * mt * mt * t * p1.x +
+    3 * mt * t * t * p2.x +
+    t * t * t * p3.x;
+  const y =
+    mt * mt * mt * p0.y +
+    3 * mt * mt * t * p1.y +
+    3 * mt * t * t * p2.y +
+    t * t * t * p3.y;
+
+  // Tangent derivative for nose heading
+  const dx =
+    3 * mt * mt * (p1.x - p0.x) +
+    6 * mt * t * (p2.x - p1.x) +
+    3 * t * t * (p3.x - p2.x);
+  const dy =
+    3 * mt * mt * (p1.y - p0.y) +
+    6 * mt * t * (p2.y - p1.y) +
+    3 * t * t * (p3.y - p2.y);
+
+  const scaleX = widthPx / 1000;
+  const scaleY = heightPx / 2000;
+  const angleDeg = (Math.atan2(dy * scaleY, dx * scaleX) * 180) / Math.PI;
+
+  // Depth perspective:
+  // 1) Enters from afar (small 0.52) -> swoops close (up to 1.48) -> loops back into distance (0.48)
+  const entryGrow = smoothstep(0.0, 0.16, p); // 0 -> 1
+  const exitShrink = 1 - smoothstep(0.8, 1.0, p); // 1 -> 0
+  const envelope = 0.5 + 0.72 * entryGrow * exitShrink;
+  // Gentle sinusoidal swoop in & out across turns
+  const swoopWave = 0.22 * Math.sin(p * Math.PI * 5.0 - 0.5) * entryGrow * exitShrink;
+  const depthScale = Math.max(0.45, Math.min(1.52, envelope + swoopWave));
+
+  // Subtle wing banking/foreshortening when turning sharply left/right
+  const lateralRatio = Math.min(1, Math.abs(dx * scaleX) / (Math.abs(dy * scaleY) + 120));
+  const wingScaleY = 1 - lateralRatio * 0.22;
+
+  // Altitude shadow offset & plane opacity
+  const shadowOffsetY = 8 + (depthScale - 0.45) * 20;
+  const opacity = 0.62 + 0.38 * Math.min(1, entryGrow * 1.2) * (0.45 + 0.55 * exitShrink);
+
+  return {
+    leftPct: (x / 1000) * 100,
+    topPct: (y / 2000) * 100,
+    angleDeg,
+    depthScale,
+    wingScaleY,
+    shadowOffsetY,
+    opacity,
+  };
+}
+
 export const FlightJourneyTimeline: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [boxSize, setBoxSize] = useState({ width: 960, height: 1800 });
+  const [planePose, setPlanePose] = useState(() => evaluateFlightPath(0, 960, 1800));
+  const [prodTriggered, setProdTriggered] = useState(false);
+  const [isShaking, setIsShaking] = useState(false);
+
+  const handleDeployProdEasterEgg = () => {
+    setProdTriggered(true);
+    setIsShaking(true);
+    window.setTimeout(() => setIsShaking(false), 360);
+  };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setBoxSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -22,13 +140,14 @@ export const FlightJourneyTimeline: React.FC = () => {
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 22,
-    restDelta: 0.001,
+    stiffness: 80,
+    damping: 20,
+    restDelta: 0.0008,
   });
 
-  const planeTopPercent = useTransform(smoothProgress, [0, 1], ["2%", "96%"]);
-  const lineScaleY = useTransform(smoothProgress, [0, 1], [0, 1]);
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
+    setPlanePose(evaluateFlightPath(latest, boxSize.width, boxSize.height));
+  });
 
   return (
     <section
@@ -39,44 +158,81 @@ export const FlightJourneyTimeline: React.FC = () => {
         {/* Section Intro */}
         <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-20 space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EFE6D5] text-[#D93226] font-mono-ticket text-xs font-bold uppercase tracking-widest">
-            <span>✈ FLIGHT LOG · 2022 — 2026</span>
+            <Plane className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>FLIGHT LOG · 2022 — 2026</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-[#14274E]">
             Nhật ký chuyến bay 4 năm đại học
           </h2>
           <p className="text-sm sm:text-base text-[#14274E]/75 leading-relaxed">
-            Trước khi hạ cánh xuống lễ tốt nghiệp, cùng chiếc máy bay giấy lướt qua những chặng đường đã tạo nên mình của hôm nay.
+            Kéo xuống từ từ để chiếc máy bay giấy bay từ xa lại gần, uốn lượn qua từng chặng đường và khép lại hành trình sinh viên.
           </p>
         </div>
 
-        {/* Scroll-linked Flight Track */}
-        <div ref={containerRef} className="relative">
-          {/* Background dashed flight track */}
+        {/* Scroll-linked Sinuous S-Curve Flight Track */}
+        <div ref={containerRef} className="relative py-4">
+          {/* Curving S-Path SVG Overlay */}
+          <svg
+            viewBox="0 0 1000 2000"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full z-0 opacity-65 md:opacity-100"
+          >
+            {/* Faint navy dashed guide trail */}
+            <path
+              d={FLIGHT_PATH_D}
+              fill="none"
+              stroke="#14274E"
+              strokeOpacity="0.16"
+              strokeWidth="3"
+              strokeDasharray="10 12"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* Active red dashed trail drawn behind the gliding plane */}
+            <motion.path
+              d={FLIGHT_PATH_D}
+              fill="none"
+              stroke="#D93226"
+              strokeOpacity="0.78"
+              strokeWidth="3.2"
+              strokeDasharray="12 10"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              style={{ pathLength: smoothProgress }}
+            />
+          </svg>
+
+          {/* Ground Shadow under the free-flying paper airplane (reacts to altitude/scale) */}
           <div
             aria-hidden="true"
-            className="hidden md:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-0 border-l-2 border-dashed border-[#14274E]/20"
-          />
-
-          {/* Active red trail filling as user scrolls */}
-          <motion.div
-            aria-hidden="true"
-            style={{ scaleY: lineScaleY, transformOrigin: "top" }}
-            className="hidden md:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-[3px] bg-[#D93226]/75 rounded-full"
-          />
-
-          {/* Gliding Red Paper Airplane pinned to scroll progress */}
-          <motion.div
-            aria-hidden="true"
-            style={{ top: planeTopPercent }}
-            className="hidden md:flex absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-[#FAF4E8] border-2 border-[#D93226] items-center justify-center shadow-sm"
+            style={{
+              left: `${planePose.leftPct}%`,
+              top: `${planePose.topPct}%`,
+              opacity: planePose.opacity * 0.16,
+              transform: `translate(-50%, calc(-50% + ${planePose.shadowOffsetY}px)) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale * 0.85}, ${planePose.depthScale * 0.85 * planePose.wingScaleY})`,
+            }}
+            className="pointer-events-none absolute z-20 w-14 h-14 flex items-center justify-center blur-[2px] will-change-transform"
           >
-            <div className="rotate-90">
-              <MiniPaperPlaneSvg className="w-7 h-7" />
-            </div>
-          </motion.div>
+            <MiniPaperPlaneSvg className="w-12 h-12" isShadow />
+          </div>
+
+          {/* Free-flying Red Paper Airplane (scales up when swooping near, shrinks when flying away) */}
+          <div
+            aria-hidden="true"
+            style={{
+              left: `${planePose.leftPct}%`,
+              top: `${planePose.topPct}%`,
+              opacity: planePose.opacity,
+              transform: `translate(-50%, -50%) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale}, ${planePose.depthScale * planePose.wingScaleY})`,
+            }}
+            className="pointer-events-none absolute z-30 w-14 h-14 flex items-center justify-center will-change-transform"
+          >
+            <MiniPaperPlaneSvg className="w-12 h-12 drop-shadow-sm" />
+          </div>
 
           {/* Milestones List */}
-          <div className="space-y-12 sm:space-y-20">
+          <div className="relative z-10 space-y-12 sm:space-y-24">
             {JOURNEY_MILESTONES.map((item, idx) => {
               const isEven = idx % 2 === 0;
               return (
@@ -86,7 +242,7 @@ export const FlightJourneyTimeline: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.25 }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center relative"
+                  className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center relative"
                 >
                   {/* Illustration Column */}
                   <div
@@ -94,14 +250,14 @@ export const FlightJourneyTimeline: React.FC = () => {
                       isEven ? "md:order-1" : "md:order-3"
                     }`}
                   >
-                    <div className="bg-[#FAF4E8] border-2 border-[#14274E]/15 rounded-2xl p-4 sm:p-5">
+                    <div className="bg-[#FAF4E8]/95 border-2 border-[#14274E]/15 rounded-2xl p-4 sm:p-5">
                       <MilestoneIllustration year={item.illustrationKey} />
                     </div>
                   </div>
 
-                  {/* Center spacer for flight track on desktop */}
+                  {/* Center breathing lane for the curving airplane */}
                   <div className="hidden md:flex md:col-span-2 md:order-2 justify-center">
-                    <span className="px-2.5 py-1 rounded-full bg-[#14274E] text-[#FAF4E8] font-mono-ticket text-xs font-bold z-10">
+                    <span className="px-2.5 py-1 rounded-full bg-[#14274E] text-[#FAF4E8] font-mono-ticket text-xs font-bold shadow-sm">
                       {item.year}
                     </span>
                   </div>
@@ -112,7 +268,7 @@ export const FlightJourneyTimeline: React.FC = () => {
                       isEven ? "md:order-3" : "md:order-1"
                     }`}
                   >
-                    <div className="bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl p-5 sm:p-6 shadow-[4px_4px_0px_#14274E] space-y-3">
+                    <div className="bg-[#FAF4E8]/95 border-2 border-[#14274E] rounded-2xl p-5 sm:p-6 shadow-[4px_4px_0px_#14274E] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 font-mono-ticket text-[11px] uppercase tracking-wider">
                         <span className="font-bold text-[#D93226]">
                           {item.flightLeg}
@@ -159,19 +315,21 @@ export const FlightJourneyTimeline: React.FC = () => {
           </div>
         </div>
 
-        {/* Heartfelt Thank You Card */}
+        {/* Heartfelt Thank You Card + Dev Easter Egg */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.55 }}
-          className="mt-16 sm:mt-24 bg-[#14274E] text-[#FAF4E8] rounded-3xl p-6 sm:p-10 shadow-[6px_6px_0px_#D93226] relative overflow-hidden"
+          className={`mt-16 sm:mt-24 bg-[#14274E] text-[#FAF4E8] rounded-3xl p-6 sm:p-10 shadow-[6px_6px_0px_#D93226] relative overflow-hidden ${
+            isShaking ? "anim-prod-shake" : ""
+          }`}
         >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-5">
               <ThankYouIllustration />
             </div>
-            <div className="md:col-span-7 space-y-3">
+            <div className="md:col-span-7 space-y-4">
               <div className="font-mono-ticket text-xs uppercase tracking-widest text-[#FAF4E8]/70">
                 ● {THANK_YOU_NOTE.eyebrow}
               </div>
@@ -181,6 +339,32 @@ export const FlightJourneyTimeline: React.FC = () => {
               <p className="text-sm sm:text-base leading-relaxed text-[#FAF4E8]/90">
                 {THANK_YOU_NOTE.body}
               </p>
+
+              {/* Easter Egg: Deploy Friday 17:00 */}
+              <div className="pt-2 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleDeployProdEasterEgg}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.97] text-[#FAF4E8] font-mono-ticket text-xs font-bold tracking-wide transition-all cursor-pointer shadow-sm"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Đừng bấm (Deploy Friday 17:00)</span>
+                </button>
+
+                {prodTriggered && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-xl bg-[#FAF4E8] text-[#14274E] px-4 py-3 text-xs sm:text-sm font-semibold border-l-4 border-[#D93226]"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-mono-ticket font-extrabold text-[#D93226] align-middle">
+                      <Siren className="w-4 h-4" aria-hidden="true" />
+                      <span>PROD DOWN!</span>
+                    </span>{" "}
+                    Đùa thôi, cảm ơn các sếp &amp; lead đã luôn gánh còng lưng — <strong>15/01/2027</strong> nhớ đi tốt nghiệp cùng em nha!
+                  </motion.div>
+                )}
+              </div>
             </div>
           </div>
         </motion.div>

@@ -23,6 +23,10 @@ export const GRADUATION_EVENT = {
   dateDisplay: "Thứ Sáu, ngày 15 tháng 01 năm 2027",
   shortDate: "15 / 01 / 2027",
   timeDisplay: "07:30",
+  eventIso: "2027-01-15T07:30:00+07:00",
+  phoneDisplay: "0982 294 937",
+  telHref: "tel:+84982294937",
+  zaloHref: "https://zalo.me/0982294937",
   venueRoom: "Hội trường E3.05-01",
   campusName: "HUTECH — Thu Duc Campus (Khu E)",
   fullAddress:

@@ -4,8 +4,21 @@
  *              Right: Embedded Google Maps & directions for HUTECH Thu Duc Campus (Khu E, E3.05-01).
  */
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { CalendarPlus, Download, ExternalLink, MapPin, Plane } from "lucide-react";
 import { GRADUATION_EVENT, buildGraduationIcsContent } from "../../data/graduation";
+
+function getCountdownParts(targetIso: string) {
+  const diffMs = new Date(targetIso).getTime() - Date.now();
+  if (Number.isNaN(diffMs) || diffMs <= 0) {
+    return { finished: true, days: 0, hours: 0, minutes: 0 };
+  }
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  return { finished: false, days, hours, minutes };
+}
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -19,6 +32,17 @@ const JAN_2027_CELLS: (number | null)[] = [
 ];
 
 export const EventLogisticsSection: React.FC = () => {
+  const [countdown, setCountdown] = useState(() =>
+    getCountdownParts(GRADUATION_EVENT.eventIso)
+  );
+
+  useEffect(() => {
+    const update = () => setCountdown(getCountdownParts(GRADUATION_EVENT.eventIso));
+    update();
+    const timer = window.setInterval(update, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const handleDownloadIcs = () => {
     const ics = buildGraduationIcsContent();
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
@@ -63,6 +87,29 @@ export const EventLogisticsSection: React.FC = () => {
                 <span className="px-2.5 py-1 rounded-lg bg-[#14274E] text-[#FAF4E8] font-mono-ticket text-xs font-bold">
                   07:30 AM
                 </span>
+              </div>
+
+              {/* Airport Countdown Ticker */}
+              <div className="rounded-xl bg-[#14274E] text-[#FAF4E8] px-3.5 py-2.5 flex items-center justify-between gap-2 font-mono-ticket text-xs">
+                <span className="inline-flex items-center gap-1.5 text-[#FAF4E8]/75 uppercase tracking-wider text-[10px]">
+                  <Plane className="w-3 h-3" aria-hidden="true" />
+                  <span>COUNTDOWN</span>
+                </span>
+                {countdown.finished ? (
+                  <span className="font-bold text-[#D93226]">CHUYẾN BAY ĐÃ KHỞI HÀNH!</span>
+                ) : (
+                  <span className="font-bold tracking-wide">
+                    CÒN{" "}
+                    <span className="text-[#D93226] bg-[#FAF4E8] px-1.5 py-0.5 rounded mx-0.5">
+                      {String(countdown.days).padStart(2, "0")}
+                    </span>{" "}
+                    NGÀY ·{" "}
+                    <span className="text-[#FAF4E8]">
+                      {String(countdown.hours).padStart(2, "0")}G{" "}
+                      {String(countdown.minutes).padStart(2, "0")}P
+                    </span>
+                  </span>
+                )}
               </div>
 
               {/* Weekday Headers */}
@@ -120,16 +167,18 @@ export const EventLogisticsSection: React.FC = () => {
                 href={GRADUATION_EVENT.googleCalendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-2.5 px-3 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-[#FAF4E8] text-xs font-bold text-center transition-colors"
+                className="py-2.5 px-3 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-[#FAF4E8] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                + Google Calendar
+                <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Google Calendar</span>
               </a>
               <button
                 type="button"
                 onClick={handleDownloadIcs}
-                className="py-2.5 px-3 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold text-center transition-colors cursor-pointer"
+                className="py-2.5 px-3 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                ↓ Tải file lịch (.ics)
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tải file lịch (.ics)</span>
               </button>
             </div>
           </div>
@@ -152,9 +201,10 @@ export const EventLogisticsSection: React.FC = () => {
                 href={GRADUATION_EVENT.mapsDirectUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-3.5 py-2 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold transition-colors"
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
               >
-                Mở Google Maps ↗
+                <span>Mở Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </div>
 
@@ -171,7 +221,10 @@ export const EventLogisticsSection: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#14274E]/70">
-              <span>📍 Khu E — Khu Công Nghệ Cao TP. Thủ Đức (đi cổng Xa lộ Hà Nội)</span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#D93226] shrink-0" aria-hidden="true" />
+                <span>Khu E — Khu Công Nghệ Cao TP. Thủ Đức (đi cổng Xa lộ Hà Nội)</span>
+              </span>
               <span className="font-mono-ticket font-semibold text-[#14274E]">
                 PHÒNG E3.05-01
               </span>

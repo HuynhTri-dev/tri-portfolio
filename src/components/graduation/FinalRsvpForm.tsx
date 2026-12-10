@@ -4,22 +4,25 @@
  *              Promotes the guest's D1 record from 'draft' -> 'go' | 'maybe' | 'declined'.
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
+import { Check, Plane, UserPlus } from "lucide-react";
+import { SouvenirTicketCard } from "./SouvenirTicketCard";
 
 export type FinalRsvpStatus = "go" | "maybe" | "declined";
-export type RelationshipType = "university" | "colleague" | "family" | "other";
 
 interface Props {
   guestId: string | null;
   fullName: string;
   invitedName?: string | null;
+  initialConfirmedStatus?: FinalRsvpStatus | null;
   onFullNameChange: (name: string) => void;
   onConfirmed: (guest: {
     id: string;
     full_name: string;
     status: FinalRsvpStatus;
   }) => void;
+  onRegisterAnother?: () => void;
 }
 
 const STATUS_OPTIONS: { value: FinalRsvpStatus; label: string; sub: string }[] = [
@@ -28,29 +31,35 @@ const STATUS_OPTIONS: { value: FinalRsvpStatus; label: string; sub: string }[] =
   { value: "declined", label: "Tiếc quá, bận mất rồi", sub: "Gửi lời chúc từ xa nhé!" },
 ];
 
-const RELATIONSHIP_OPTIONS: { value: RelationshipType; label: string }[] = [
-  { value: "university", label: "Bạn Đại học" },
-  { value: "colleague", label: "Đồng nghiệp / Sếp / Lead" },
-  { value: "family", label: "Gia đình / Người thân" },
-  { value: "other", label: "Bạn bè khác" },
-];
-
 export const FinalRsvpForm: React.FC<Props> = ({
   guestId,
   fullName,
   invitedName,
+  initialConfirmedStatus = null,
   onFullNameChange,
   onConfirmed,
+  onRegisterAnother,
 }) => {
-  const [status, setStatus] = useState<FinalRsvpStatus>("go");
-  const [relationship, setRelationship] = useState<RelationshipType>("university");
+  const [status, setStatus] = useState<FinalRsvpStatus>(initialConfirmedStatus || "go");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedStatus, setSubmittedStatus] = useState<FinalRsvpStatus | null>(null);
+  const [submittedStatus, setSubmittedStatus] = useState<FinalRsvpStatus | null>(
+    initialConfirmedStatus
+  );
+  const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (initialConfirmedStatus) {
+      setSubmittedStatus(initialConfirmedStatus);
+      setStatus(initialConfirmedStatus);
+    }
+  }, [initialConfirmedStatus]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current) return;
+
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2) {
       setError("Vui lòng nhập họ tên đầy đủ của bạn.");
@@ -58,6 +67,7 @@ export const FinalRsvpForm: React.FC<Props> = ({
     }
 
     setError(null);
+    inFlightRef.current = true;
     setSubmitting(true);
 
     try {
@@ -69,7 +79,6 @@ export const FinalRsvpForm: React.FC<Props> = ({
           fullName: trimmedName,
           invitedName: invitedName || undefined,
           status,
-          relationship,
           message: message.trim() || undefined,
         }),
       });
@@ -82,6 +91,7 @@ export const FinalRsvpForm: React.FC<Props> = ({
     } catch (err: any) {
       setError(err?.message || "Có lỗi khi gửi xác nhận, bạn thử lại nhé!");
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -96,12 +106,15 @@ export const FinalRsvpForm: React.FC<Props> = ({
               animate={{ opacity: 1, scale: 1 }}
               className="text-center space-y-5 py-4"
             >
-              <div className="inline-block border-2 border-[#D93226] text-[#D93226] px-4 py-1.5 rounded-lg font-mono-ticket text-xs font-extrabold tracking-widest uppercase -rotate-2">
-                {submittedStatus === "go"
-                  ? "✓ CONFIRMED · STATUS: GO"
-                  : submittedStatus === "maybe"
-                  ? "✓ RECORDED · STATUS: MAYBE"
-                  : "✓ WISHES RECEIVED"}
+              <div className="inline-flex items-center gap-1.5 border-2 border-[#D93226] text-[#D93226] px-4 py-1.5 rounded-lg font-mono-ticket text-xs font-extrabold tracking-widest uppercase -rotate-2">
+                <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                <span>
+                  {submittedStatus === "go"
+                    ? "CONFIRMED · STATUS: GO"
+                    : submittedStatus === "maybe"
+                    ? "RECORDED · STATUS: MAYBE"
+                    : "WISHES RECEIVED"}
+                </span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-black text-[#14274E]">
                 {submittedStatus === "go"
@@ -113,13 +126,36 @@ export const FinalRsvpForm: React.FC<Props> = ({
               <p className="text-sm text-[#14274E]/75 max-w-md mx-auto">
                 Thông tin xác nhận của bạn đã được lưu vào danh sách chuyến bay <strong>GRAD-27</strong>.
               </p>
-              <button
-                type="button"
-                onClick={() => setSubmittedStatus(null)}
-                className="px-4 py-2 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold transition-colors cursor-pointer"
-              >
-                Chỉnh sửa lại xác nhận
-              </button>
+
+              <SouvenirTicketCard
+                fullName={fullName}
+                showTicketDownload={submittedStatus === "go"}
+              />
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSubmittedStatus(null)}
+                  className="px-4 py-2 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Chỉnh sửa lại xác nhận của mình
+                </button>
+                {onRegisterAnother && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessage("");
+                      setStatus("go");
+                      setSubmittedStatus(null);
+                      onRegisterAnother();
+                    }}
+                    className="px-4 py-2 rounded-xl border border-[#14274E]/25 hover:border-[#14274E] text-[#14274E] text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Đăng ký thêm cho người khác</span>
+                  </button>
+                )}
+              </div>
             </motion.div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -191,32 +227,6 @@ export const FinalRsvpForm: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Relationship */}
-              <div className="space-y-2">
-                <span className="block font-mono-ticket text-xs font-bold uppercase tracking-wider text-[#14274E]/75">
-                  Bạn đồng hành ở chặng nào của mình?
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {RELATIONSHIP_OPTIONS.map((opt) => {
-                    const active = relationship === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setRelationship(opt.value)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                          active
-                            ? "bg-[#D93226] text-[#FAF4E8]"
-                            : "bg-[#EFE6D5] text-[#14274E] hover:bg-[#e5d8c0]"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Message / Wish */}
               <div>
                 <label
@@ -243,9 +253,16 @@ export const FinalRsvpForm: React.FC<Props> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.99] disabled:opacity-65 text-[#FAF4E8] font-extrabold text-sm sm:text-base tracking-wide transition-all cursor-pointer shadow-[4px_4px_0px_#14274E]"
+                className="w-full py-3.5 px-6 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.99] disabled:opacity-65 text-[#FAF4E8] font-extrabold text-sm sm:text-base tracking-wide transition-all cursor-pointer shadow-[4px_4px_0px_#14274E] inline-flex items-center justify-center gap-2"
               >
-                {submitting ? "Đang đóng mộc xác nhận..." : "Xác nhận tham dự (Check-in) ✈"}
+                {submitting ? (
+                  <span>Đang đóng mộc xác nhận...</span>
+                ) : (
+                  <>
+                    <span>Xác nhận tham dự (Check-in)</span>
+                    <Plane className="w-4 h-4" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </form>
           )}

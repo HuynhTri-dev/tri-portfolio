@@ -27,6 +27,13 @@ export interface GraduationStats {
   draft: number;
 }
 
+export interface PublicWallPassenger {
+  id: string;
+  full_name: string;
+  message: string | null;
+  updated_at: string;
+}
+
 const VALID_STATUSES: GuestStatus[] = ["draft", "go", "maybe", "declined"];
 const VALID_RELATIONSHIPS: GuestRelationship[] = ["university", "colleague", "family", "other"];
 
@@ -42,6 +49,15 @@ CREATE TABLE IF NOT EXISTS graduation_guests (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 `;
+
+const SAFE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+
+function resolveGuestId(candidate?: string): string {
+  if (candidate && SAFE_ID_RE.test(candidate.trim())) {
+    return candidate.trim();
+  }
+  return generateId();
+}
 
 function generateId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -100,29 +116,22 @@ export class GraduationService {
     invitedName?: string | null;
   }): Promise<GraduationGuest> {
     await this.ensureTable();
+    const id = resolveGuestId(input.id);
     const fullName = input.fullName.trim().slice(0, 100);
     const invitedName = input.invitedName ? input.invitedName.trim().slice(0, 100) : null;
     const now = new Date().toISOString();
 
-    if (input.id) {
-      const existing = await this.getById(input.id);
-      if (existing) {
-        await this.db.execute(
-          `UPDATE graduation_guests
-           SET full_name = ?,
-               invited_name = COALESCE(?, invited_name),
-               updated_at = ?
-           WHERE id = ?`,
-          [fullName, invitedName, now, existing.id]
-        );
-        return (await this.getById(existing.id))!;
-      }
-    }
-
-    const id = generateId();
+    // Atomic UPSERT by unique guest UUID:
+    // - Prevents duplicate rows on concurrent double-submits
+    // - Never overwrites another guest with the same name (each guest has their own UUID)
+    // - Preserves existing confirmed status ('go'/'maybe'/'declined') if guest re-tears ticket
     await this.db.execute(
       `INSERT INTO graduation_guests (id, full_name, invited_name, status, created_at, updated_at)
-       VALUES (?, ?, ?, 'draft', ?, ?)`,
+       VALUES (?, ?, ?, 'draft', ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         full_name = excluded.full_name,
+         invited_name = COALESCE(excluded.invited_name, graduation_guests.invited_name),
+         updated_at = excluded.updated_at`,
       [id, fullName, invitedName, now, now]
     );
     return (await this.getById(id))!;
@@ -137,6 +146,7 @@ export class GraduationService {
     message?: string | null;
   }): Promise<GraduationGuest> {
     await this.ensureTable();
+    const id = resolveGuestId(input.id);
     const fullName = input.fullName.trim().slice(0, 100);
     const invitedName = input.invitedName ? input.invitedName.trim().slice(0, 100) : null;
     const status = VALID_STATUSES.includes(input.status) ? input.status : "go";
@@ -147,27 +157,17 @@ export class GraduationService {
     const message = input.message ? input.message.trim().slice(0, 500) : null;
     const now = new Date().toISOString();
 
-    if (input.id) {
-      const existing = await this.getById(input.id);
-      if (existing) {
-        await this.db.execute(
-          `UPDATE graduation_guests
-           SET full_name = ?,
-               status = ?,
-               relationship = ?,
-               message = ?,
-               updated_at = ?
-           WHERE id = ?`,
-          [fullName, status, relationship, message, now, existing.id]
-        );
-        return (await this.getById(existing.id))!;
-      }
-    }
-
-    const id = generateId();
+    // Atomic UPSERT by unique guest UUID (idempotent against retries / double-clicks)
     await this.db.execute(
       `INSERT INTO graduation_guests (id, full_name, invited_name, status, relationship, message, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         full_name = excluded.full_name,
+         invited_name = COALESCE(excluded.invited_name, graduation_guests.invited_name),
+         status = excluded.status,
+         relationship = excluded.relationship,
+         message = excluded.message,
+         updated_at = excluded.updated_at`,
       [id, fullName, invitedName, status, relationship, message, now, now]
     );
     return (await this.getById(id))!;
@@ -194,5 +194,29 @@ export class GraduationService {
         : all;
 
     return { guests, stats };
+  }
+
+  async listPublicWall(limit = 30): Promise<{
+    passengers: PublicWallPassenger[];
+    totalGoing: number;
+  }> {
+    await this.ensureTable();
+    const safeLimit = Math.max(1, Math.min(60, limit));
+    const countRes = await this.db.query<{ cnt: number }>(
+      "SELECT COUNT(*) as cnt FROM graduation_guests WHERE status = 'go'"
+    );
+    const listRes = await this.db.query<PublicWallPassenger>(
+      `SELECT id, full_name, message, updated_at
+       FROM graduation_guests
+       WHERE status = 'go'
+       ORDER BY updated_at DESC, created_at DESC
+       LIMIT ?`,
+      [safeLimit]
+    );
+
+    return {
+      passengers: listRes.results,
+      totalGoing: Number(countRes.results[0]?.cnt || 0),
+    };
   }
 }

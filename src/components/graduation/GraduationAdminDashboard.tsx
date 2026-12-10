@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from "react";
+import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
 import type {
   GraduationGuest,
   GraduationStats,
@@ -23,13 +24,6 @@ const STATUS_BADGE: Record<GuestStatus, { label: string; cls: string }> = {
   maybe: { label: "MAYBE", cls: "bg-[#14274E] text-[#FAF4E8]" },
   draft: { label: "DRAFT", cls: "bg-[#EFE6D5] text-[#14274E]" },
   declined: { label: "DECLINED", cls: "bg-[#14274E]/15 text-[#14274E]/75" },
-};
-
-const REL_LABELS: Record<string, string> = {
-  university: "Bạn Đại học",
-  colleague: "Đồng nghiệp / Sếp / Lead",
-  family: "Gia đình",
-  other: "Khác",
 };
 
 export const GraduationAdminDashboard: React.FC<Props> = ({
@@ -92,17 +86,19 @@ export const GraduationAdminDashboard: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <a
               href="/graduation"
-              className="px-3.5 py-2 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-xs font-bold text-[#14274E]"
+              className="px-3.5 py-2 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-xs font-bold text-[#14274E] inline-flex items-center gap-1.5"
             >
-              Xem trang mời ↗
+              <span>Xem trang mời</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
             <button
               type="button"
               onClick={handleRefresh}
               disabled={loading}
-              className="px-3.5 py-2 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-xs font-bold text-[#FAF4E8] cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-xs font-bold text-[#FAF4E8] cursor-pointer inline-flex items-center gap-1.5"
             >
-              {loading ? "Đang tải..." : "Làm mới ↻"}
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              <span>{loading ? "Đang tải..." : "Làm mới"}</span>
             </button>
           </div>
         </div>
@@ -141,9 +137,19 @@ export const GraduationAdminDashboard: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="sm:col-span-2 py-2.5 px-3 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold cursor-pointer"
+              className="sm:col-span-2 py-2.5 px-3 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
-              {copied ? "Đã copy ✓" : "Copy link"}
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Đã copy</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copy link</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -182,7 +188,6 @@ export const GraduationAdminDashboard: React.FC<Props> = ({
                   <tr className="bg-[#14274E] text-[#FAF4E8] font-mono-ticket text-xs uppercase">
                     <th className="py-3 px-4">Họ tên</th>
                     <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4">Nhóm</th>
                     <th className="py-3 px-4">Lời chúc / Ghi chú</th>
                     <th className="py-3 px-4">Cập nhật</th>
                   </tr>
@@ -206,9 +211,6 @@ export const GraduationAdminDashboard: React.FC<Props> = ({
                           >
                             {badge.label}
                           </span>
-                        </td>
-                        <td className="py-3 px-4 text-xs font-medium text-[#14274E]/80">
-                          {guest.relationship ? REL_LABELS[guest.relationship] || guest.relationship : "—"}
                         </td>
                         <td className="py-3 px-4 text-xs text-[#14274E]/85 max-w-xs">
                           {guest.message || <span className="opacity-45">—</span>}

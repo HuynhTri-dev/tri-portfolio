@@ -69,8 +69,11 @@ export const PaperPlaneHeroSvg: React.FC<Props> = ({ launched = false, className
       {/* Giant Red Paper Airplane breaking out of the navy disc */}
       <g
         style={{
-          transition: "transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)",
-          transform: launched ? "translate(28px, -18px) rotate(-6deg)" : "translate(0px, 0px)",
+          transformOrigin: "170px 90px",
+          transition: "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)",
+          transform: launched
+            ? "translate(38px, -24px) scale(1.18) rotate(-8deg)"
+            : "translate(0px, 0px) scale(1)",
         }}
       >
         <g className={launched ? "" : "anim-float"}>
@@ -115,10 +118,24 @@ export const PaperPlaneHeroSvg: React.FC<Props> = ({ launched = false, className
   );
 };
 
-export const MiniPaperPlaneSvg: React.FC<{ className?: string }> = ({ className = "w-9 h-9" }) => (
+export const MiniPaperPlaneSvg: React.FC<{ className?: string; isShadow?: boolean }> = ({
+  className = "w-12 h-12",
+  isShadow = false,
+}) => (
   <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-    <polygon points="8,16 58,32 22,38" fill="#D93226" />
-    <polygon points="22,38 58,32 20,52" fill="#A82018" />
-    <polygon points="22,38 20,52 14,42" fill="#FAF4E8" />
+    {isShadow ? (
+      <polygon points="6,13 60,32 10,51 20,35" fill="#14274E" />
+    ) : (
+      <>
+        {/* Upper wing */}
+        <polygon points="6,13 60,32 22,33" fill="#D93226" />
+        {/* Inner shaded fuselage fold */}
+        <polygon points="22,33 60,32 18,43" fill="#A82018" />
+        {/* Crisp cream highlight on keel */}
+        <polygon points="18,43 22,33 10,51" fill="#FAF4E8" />
+        {/* Lower wing */}
+        <polygon points="10,51 60,32 22,36" fill="#D93226" />
+      </>
+    )}
   </svg>
 );

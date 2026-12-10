@@ -1,11 +1,12 @@
 /**
  * @name BoardingPassHero.tsx
  * @description Interactive Graduation Boarding Pass with personalized ?to= passenger input,
- *              D1 draft persistence, perforated stub tear animation, and paper airplane launch.
+ *              D1 draft persistence, tactile perforated stub tear animation, and paper airplane launch.
  */
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { motion } from "motion/react";
+import { ArrowDown, Check, Plane, Scissors } from "lucide-react";
 import { GRADUATION_EVENT } from "../../data/graduation";
 import { PaperPlaneHeroSvg } from "./illustrations/PaperPlaneHeroSvg";
 
@@ -30,16 +31,20 @@ export const BoardingPassHero: React.FC<Props> = ({
 }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current) return;
+
     const trimmed = fullName.trim();
     if (trimmed.length < 2) {
-      setError("Nhập họ tên đầy đủ của bạn để in lên vé nhé!");
+      setError("Nhập họ tên đầy đủ của bạn để xé vé nhé!");
       return;
     }
 
     setError(null);
+    inFlightRef.current = true;
     setSubmitting(true);
 
     try {
@@ -61,12 +66,13 @@ export const BoardingPassHero: React.FC<Props> = ({
     } catch (err: any) {
       setError(err?.message || "Có lỗi nhỏ khi lưu vé, bạn thử bấm lại nhé!");
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <section className="relative min-h-[92vh] flex flex-col justify-center px-4 sm:px-6 py-10 sm:py-14">
+    <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 py-8 sm:py-12">
       <div className="max-w-5xl w-full mx-auto space-y-6">
         {/* Top subtle editorial header */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/70">
@@ -80,7 +86,11 @@ export const BoardingPassHero: React.FC<Props> = ({
         {/* Boarding Pass Container (Split into Main Ticket + Tearable Stub) */}
         <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* LEFT: Main Boarding Pass Body */}
-          <div className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-5 sm:p-8 flex flex-col justify-between gap-6 shadow-[6px_6px_0px_#14274E] relative overflow-hidden">
+          <motion.div
+            animate={isTorn ? { x: -4, rotate: -0.4 } : { x: 0, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 220, damping: 20 }}
+            className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-5 sm:p-8 flex flex-col justify-between gap-6 shadow-[6px_6px_0px_#14274E] relative overflow-hidden"
+          >
             {/* Top Route Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#14274E]/15">
               <div className="flex items-center gap-2.5">
@@ -110,11 +120,11 @@ export const BoardingPassHero: React.FC<Props> = ({
                 <p className="text-sm sm:text-base leading-relaxed text-[#14274E]/85">
                   {invitedName ? (
                     <>
-                      Chào <strong className="text-[#D93226]">{invitedName}</strong>! Mình sắp chính thức khép lại 4 năm đại học — cùng mình xé vé và nhìn lại hành trình trước khi đến chung vui nhé.
+                      Chào <strong className="text-[#D93226]">{invitedName}</strong>! Nhập họ tên đầy đủ bên phải để <strong>xé vé và mở khóa chuyến bay</strong> nhìn lại 4 năm đại học cùng mình nhé.
                     </>
                   ) : (
                     <>
-                      Mình sắp chính thức khép lại 4 năm giảng đường — nhập tên bạn để in vé, cùng mình nhìn lại hành trình và hẹn gặp trong ngày tốt nghiệp nhé!
+                      Mình sắp chính thức khép lại 4 năm giảng đường — nhập tên bạn bên phải để <strong>xé vé và cất cánh</strong> vào hành trình 2022–2026 cùng mình nhé!
                     </>
                   )}
                 </p>
@@ -152,31 +162,38 @@ export const BoardingPassHero: React.FC<Props> = ({
             {/* Stamped "BOARDED" overlay once torn */}
             {isTorn && (
               <motion.div
-                initial={{ scale: 2.1, opacity: 0, rotate: -18 }}
-                animate={{ scale: 1, opacity: 0.92, rotate: -10 }}
+                initial={{ scale: 2.2, opacity: 0, rotate: -20 }}
+                animate={{ scale: 1, opacity: 0.94, rotate: -10 }}
                 transition={{ type: "spring", stiffness: 280, damping: 18 }}
-                className="pointer-events-none absolute top-5 right-5 border-2 border-[#D93226] text-[#D93226] px-3 py-1 rounded-md font-mono-ticket text-xs font-extrabold tracking-widest uppercase bg-[#FAF4E8]/90"
+                className="pointer-events-none absolute top-5 right-5 border-2 border-[#D93226] text-[#D93226] px-3 py-1 rounded-md font-mono-ticket text-xs font-extrabold tracking-widest uppercase bg-[#FAF4E8]/95 inline-flex items-center gap-1.5"
               >
-                ✓ BOARDED · DRAFT SAVED
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                <span>TORN · FLIGHT UNLOCKED</span>
               </motion.div>
             )}
-          </div>
+          </motion.div>
 
           {/* RIGHT: Tearable Navy Ticket Stub */}
           <motion.div
             animate={
               isTorn
-                ? { x: 14, y: 8, rotate: 2.5 }
+                ? { x: 24, y: 14, rotate: 5.5 }
                 : { x: 0, y: 0, rotate: 0 }
             }
-            transition={{ type: "spring", stiffness: 200, damping: 20 }}
-            className="lg:col-span-4 mt-4 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/45 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-[6px_6px_0px_#D93226] relative"
+            transition={{ type: "spring", stiffness: 170, damping: 16 }}
+            className="lg:col-span-4 mt-4 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-[6px_6px_0px_#D93226] relative"
           >
-            {/* Ticket punch-hole notches on desktop */}
+            {/* Ticket punch-hole notches & scissor tear cue on desktop */}
             <span
               aria-hidden="true"
               className="hidden lg:block absolute -top-3.5 -left-3.5 w-6 h-6 rounded-full bg-[#FAF4E8] border-b-2 border-[#14274E]"
             />
+            <span
+              aria-hidden="true"
+              className="hidden lg:flex absolute top-1/2 -left-3.5 -translate-y-1/2 w-6 h-6 rounded-full bg-[#D93226] text-[#FAF4E8] items-center justify-center shadow-sm"
+            >
+              <Scissors className="w-3.5 h-3.5" />
+            </span>
             <span
               aria-hidden="true"
               className="hidden lg:block absolute -bottom-3.5 -left-3.5 w-6 h-6 rounded-full bg-[#FAF4E8] border-t-2 border-[#14274E]"
@@ -222,23 +239,23 @@ export const BoardingPassHero: React.FC<Props> = ({
                   className="w-full py-3 px-4 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.98] disabled:opacity-65 text-[#FAF4E8] font-bold text-sm tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   {submitting ? (
-                    <span>Đang in vé...</span>
+                    <span>Đang xé vé & cất cánh...</span>
                   ) : isTorn ? (
                     <>
                       <span>Bay xuống hành trình</span>
-                      <span aria-hidden="true">↓</span>
+                      <ArrowDown className="w-4 h-4" aria-hidden="true" />
                     </>
                   ) : (
                     <>
-                      <span>Xác nhận đi cùng mình</span>
-                      <span aria-hidden="true">✈</span>
+                      <span>Xé vé &amp; Cất cánh cùng mình</span>
+                      <Plane className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
               </form>
 
               <p className="text-[11px] leading-relaxed text-[#FAF4E8]/70">
-                * Tên bạn sẽ được ghi nhận ở trạng thái <strong className="text-[#FAF4E8]">Draft</strong>. Cuối hành trình sẽ có bảng xác nhận chính thức xem bạn có tham dự được không nhé!
+                * Xé vé để mở khóa hành trình 2022–2026 và lưu tên ở trạng thái <strong className="text-[#FAF4E8]">Draft</strong>. Cuối trang sẽ có bảng xác nhận chính thức xem bạn có tham dự được không nhé!
               </p>
             </div>
 
@@ -263,16 +280,13 @@ export const BoardingPassHero: React.FC<Props> = ({
           </motion.div>
         </div>
 
-        {/* Subtle scroll hint */}
-        <div className="flex justify-center pt-2">
-          <a
-            href="#journey-start"
-            className="inline-flex items-center gap-2 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/55 hover:text-[#D93226] transition-colors"
-          >
-            <span>Hoặc cuộn nhẹ để xem trước hành trình 2022–2026</span>
-            <span aria-hidden="true">↓</span>
-          </a>
-        </div>
+        {/* Locked cue when untorn */}
+        {!isTorn && (
+          <div className="flex items-center justify-center gap-1.5 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/50">
+            <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Nhập tên và bấm xé vé để bắt đầu chuyến bay 2022 → 2026</span>
+          </div>
+        )}
       </div>
     </section>
   );

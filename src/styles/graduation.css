@@ -89,13 +89,27 @@ body {
   animation: gradCompass 4.5s ease-in-out infinite;
 }
 
+@keyframes prodShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-6px, -3px) rotate(-0.7deg); }
+  30% { transform: translate(6px, 3px) rotate(0.7deg); }
+  45% { transform: translate(-5px, 2px) rotate(-0.5deg); }
+  60% { transform: translate(5px, -2px) rotate(0.5deg); }
+  75% { transform: translate(-3px, 1px) rotate(-0.2deg); }
+}
+
+.anim-prod-shake {
+  animation: prodShake 0.34s ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-float,
   .anim-drift,
   .anim-steam,
   .anim-glow,
   .anim-pulse-bar,
-  .anim-compass {
+  .anim-compass,
+  .anim-prod-shake {
     animation: none !important;
   }
 }
