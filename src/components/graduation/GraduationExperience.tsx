@@ -13,7 +13,8 @@ import { FlightJourneyTimeline } from "./FlightJourneyTimeline";
 import { EventLogisticsSection } from "./EventLogisticsSection";
 import { FinalRsvpForm, type FinalRsvpStatus } from "./FinalRsvpForm";
 import { PassengerDepartureBoard } from "./PassengerDepartureBoard";
-import { GRADUATION_EVENT } from "../../data/graduation";
+import { PhotoLightbox } from "./PhotoLightbox";
+import { GRADUATION_EVENT, type GraduationPhoto } from "../../data/graduation";
 
 const STORAGE_KEY = "tri-graduation-guest-v2";
 
@@ -48,6 +49,7 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
   const [isTorn, setIsTorn] = useState<boolean>(false);
   const [journeyUnlocked, setJourneyUnlocked] = useState<boolean>(false);
   const [wallRefreshTrigger, setWallRefreshTrigger] = useState<number>(0);
+  const [selectedPhoto, setSelectedPhoto] = useState<GraduationPhoto | null>(null);
 
   // Restore saved guest session ONLY if it matches the current ?to= invitee (prevents overwriting Person A when Person B opens ?to=B on same device)
   useEffect(() => {
@@ -80,20 +82,8 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
     }
   }, [invitedKey, invitedName]);
 
-  // Lock page vertical scroll until the ticket is actively torn and flight launches
-  useEffect(() => {
-    if (!journeyUnlocked) {
-      document.documentElement.style.overflowY = "hidden";
-      document.body.style.overflowY = "hidden";
-    } else {
-      document.documentElement.style.overflowY = "";
-      document.body.style.overflowY = "";
-    }
-    return () => {
-      document.documentElement.style.overflowY = "";
-      document.body.style.overflowY = "";
-    };
-  }, [journeyUnlocked]);
+  // Journey sections below are conditionally mounted only after journeyUnlocked === true,
+  // so mobile users can still scroll within the Boarding Pass Hero to reach the passenger stub & soft keyboard.
 
   const persistGuest = (
     id: string,
@@ -156,7 +146,7 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAF4E8] text-[#14274E]">
+    <main className="min-h-screen min-h-[100dvh] bg-[#FAF4E8] text-[#14274E]">
       <BoardingPassHero
         fullName={fullName}
         onFullNameChange={setFullName}
@@ -165,6 +155,7 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
         isTorn={isTorn}
         onDraftSaved={handleDraftSaved}
         onLaunchFlight={handleLaunchFlight}
+        onSelectPhoto={setSelectedPhoto}
       />
 
       <AnimatePresence>
@@ -174,7 +165,7 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: "easeOut" }}
           >
-            <FlightJourneyTimeline />
+            <FlightJourneyTimeline onSelectPhoto={setSelectedPhoto} />
 
             <EventLogisticsSection />
 
@@ -196,6 +187,8 @@ export const GraduationExperience: React.FC<Props> = ({ invitedName }) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <PhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
     </main>
   );
 };

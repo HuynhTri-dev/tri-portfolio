@@ -126,3 +126,131 @@ export const THANK_YOU_NOTE = {
   title: "Hành trình này không bao giờ chỉ có một mình mình",
   body: "Câu chuyện của mình không chỉ đến từ nỗ lực cá nhân, mà còn được viết nên bởi những người luôn ở xung quanh. Cảm ơn những người bạn đã luôn bên cạnh, chịu đựng dù mình có quậy và xàm tới đâu. Cảm ơn các anh chị sếp, team lead đã luôn kiên nhẫn nâng đỡ — và lo sốt vó mỗi khi mình lỡ tay phá production.",
 };
+
+export interface GraduationPhoto {
+  id: string;
+  src: string;
+  year: string;
+  caption: string;
+  tapeColor?: "red" | "navy";
+  tiltDeg?: number;
+  fit?: "cover" | "contain";
+}
+
+export const HOST_AVATAR: GraduationPhoto = {
+  id: "host-avatar",
+  src: "/images/avatar.png",
+  year: "2026",
+  caption: "Huỳnh Minh Trí — Captain chuyến bay GRAD-27 (UNI → WORLD)",
+  tapeColor: "red",
+  tiltDeg: -3,
+  fit: "cover",
+};
+
+export const HERO_FLOATING_PHOTOS: GraduationPhoto[] = [
+  {
+    id: "hero-cj",
+    src: "/images/cj-group.png",
+    year: "2025",
+    caption: "Thuyết trình & đạt Giải Nhất CJ Group",
+    tapeColor: "red",
+    tiltDeg: -5,
+    fit: "cover",
+  },
+  {
+    id: "hero-olp",
+    src: "/images/olp.png",
+    year: "2025",
+    caption: "Nhận Giải KK Olympic Tin học 2025",
+    tapeColor: "navy",
+    tiltDeg: 5,
+    fit: "cover",
+  },
+  {
+    id: "hero-omnimer",
+    src: "/projects/omnimerhealth_preview.jpg",
+    year: "2026",
+    caption: "Đồ án tốt nghiệp OmniMer Health",
+    tapeColor: "red",
+    tiltDeg: -4,
+    fit: "cover",
+  },
+];
+
+export const MILESTONE_PHOTOS: Partial<Record<"2022" | "2023" | "2024" | "2025" | "2026", GraduationPhoto>> = {
+  "2022": {
+    id: "m-2022",
+    src: "/images/hutech-logo.png",
+    year: "2022",
+    caption: "Điểm xuất phát tại HUTECH (2022)",
+    tapeColor: "navy",
+    tiltDeg: 4,
+    fit: "contain",
+  },
+  "2025": {
+    id: "m-2025",
+    src: "/images/cj-group.png",
+    year: "2025",
+    caption: "Giải Nhất CJ Group 2025",
+    tapeColor: "red",
+    tiltDeg: 5,
+    fit: "cover",
+  },
+  "2026": {
+    id: "m-2026",
+    src: "/projects/omnimerhealth_preview.jpg",
+    year: "2026",
+    caption: "Đồ án tốt nghiệp OmniMer Health",
+    tapeColor: "navy",
+    tiltDeg: -4,
+    fit: "cover",
+  },
+};
+
+export const MEMORY_GALLERY: GraduationPhoto[] = [
+  {
+    id: "mem-avatar",
+    src: "/images/avatar.png",
+    year: "2026",
+    caption: "Cơ trưởng Huỳnh Minh Trí — GRAD-27",
+    tapeColor: "red",
+    tiltDeg: -3,
+    fit: "cover",
+  },
+  {
+    id: "mem-cj",
+    src: "/images/cj-group.png",
+    year: "2025",
+    caption: "Thuyết trình tại tập đoàn CJ — Giải Nhất",
+    tapeColor: "navy",
+    tiltDeg: 3,
+    fit: "cover",
+  },
+  {
+    id: "mem-olp",
+    src: "/images/olp.png",
+    year: "2025",
+    caption: "Team GreenWave nhận giải OLP 2025",
+    tapeColor: "red",
+    tiltDeg: -3,
+    fit: "cover",
+  },
+  {
+    id: "mem-omnimer",
+    src: "/projects/omnimerhealth_preview.jpg",
+    year: "2026",
+    caption: "Đồ án tốt nghiệp OmniMer Health",
+    tapeColor: "navy",
+    tiltDeg: 4,
+    fit: "cover",
+  },
+  {
+    id: "mem-between-us",
+    src: "/projects/between-us/preview.png",
+    year: "2025–2026",
+    caption: "Between Us — build cùng anh em bạn bè",
+    tapeColor: "red",
+    tiltDeg: -2,
+    fit: "cover",
+  },
+];

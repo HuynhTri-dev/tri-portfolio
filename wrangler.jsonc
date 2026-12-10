@@ -7,7 +7,13 @@
 	],
 	"assets": {
 		"directory": "./dist/client",
-		"not_found_handling": "404-page"
+		"not_found_handling": "404-page",
+		"run_worker_first": [
+			"/graduation",
+			"/graduation/*",
+			"/tot-nghiep",
+			"/api/*"
+		]
 	},
 	"d1_databases": [
 		{

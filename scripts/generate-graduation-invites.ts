@@ -11,13 +11,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const SITE_BASE = process.env.GRADUATION_SITE_URL || "https://trihuynh.omnimer.io.vn";
 
-type Channel = "zalo" | "messenger";
-type Tone = "ban" | "sep" | "giadinh";
+export type Channel = "zalo" | "messenger";
+export type Tone = "ban" | "sep" | "giadinh" | "nguoiyeu";
 
-interface InviteRow {
+export interface InviteRow {
   name: string;
   xung_ho: string;
   channel: Channel;
@@ -56,7 +57,7 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
-function loadCsv(filePath: string): InviteRow[] {
+export function loadCsv(filePath: string): InviteRow[] {
   const raw = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
   const lines = raw
     .split(/\r?\n/)
@@ -82,6 +83,8 @@ function loadCsv(filePath: string): InviteRow[] {
         ? "sep"
         : rawTone === "giadinh" || rawTone === "family"
         ? "giadinh"
+        : rawTone === "nguoiyeu" || rawTone === "ny"
+        ? "nguoiyeu"
         : "ban";
 
     rows.push({ name, xung_ho, channel, handle, tone });
@@ -89,20 +92,49 @@ function loadCsv(filePath: string): InviteRow[] {
   return rows;
 }
 
-function buildChatUrl(channel: Channel, handle: string): string {
+export function isDirectHandle(channel: Channel, handle: string): boolean {
+  if (!handle) return false;
+  if (/^https?:\/\//i.test(handle)) return true;
+  if (channel === "zalo") {
+    return /^(\+?84|0)\d{8,10}$/.test(handle.replace(/[\s.-]/g, ""));
+  }
+  // Messenger username/ID has no spaces and only ASCII word/dot chars
+  return /^[a-zA-Z0-9._-]{3,}$/.test(handle.replace(/^@/, ""));
+}
+
+export function buildChatUrl(channel: Channel, handle: string): string {
   if (!handle) {
-    return channel === "zalo" ? "https://chat.zalo.me/" : "https://www.messenger.com/";
+    return channel === "zalo" ? "https://chat.zalo.me/" : "https://web.facebook.com/messages";
+  }
+  if (channel === "messenger") {
+    const fbMatch = handle.match(/^https?:\/\/(?:web\.|www\.|m\.)?facebook\.com\/([^/?#]+)/i);
+    if (fbMatch && fbMatch[1] && fbMatch[1] !== "profile.php") {
+      return `https://web.facebook.com/messages/t/${fbMatch[1]}`;
+    }
+    if (/^https?:\/\//i.test(handle)) return handle;
+    if (isDirectHandle("messenger", handle)) {
+      return `https://web.facebook.com/messages/t/${handle.replace(/^@/, "")}`;
+    }
+    return "https://web.facebook.com/messages";
   }
   if (/^https?:\/\//i.test(handle)) return handle;
-  if (channel === "zalo") {
+  if (isDirectHandle("zalo", handle)) {
     const digits = handle.replace(/[^\d+]/g, "");
     return `https://zalo.me/${digits}`;
   }
-  return `https://m.me/${handle.replace(/^@/, "")}`;
+  return "https://chat.zalo.me/";
 }
 
-function buildMessage(row: InviteRow, inviteUrl: string): string {
+export function buildMessage(row: InviteRow, inviteUrl: string): string {
   const { name, xung_ho, tone } = row;
+  if (tone === "nguoiyeu") {
+    return (
+      `${name} ơi!\n` +
+      `Sắp tới anh chính thức tốt nghiệp đại học rồi (07:30 Thứ Sáu, 15/01/2027 tại Hội trường E3.05-01, HUTECH Khu E Thủ Đức).\n` +
+      `Anh làm riêng cho ${xung_ho} 1 tấm Vé Khởi Hành ở đây, ${xung_ho} bấm vô xé vé xem lại hành trình 4 năm của anh rồi check-in đi chung vui với anh nha:\n` +
+      `${inviteUrl}`
+    );
+  }
   if (tone === "sep") {
     return (
       `Em chào ${name} ạ!\n` +
@@ -361,4 +393,6 @@ function main() {
   console.log(`\n👉 Mở nhanh trên macOS bằng lệnh:\n   open ${path.relative(process.cwd(), htmlOutPath)}`);
 }
 
-main();
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

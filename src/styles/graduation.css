@@ -15,14 +15,23 @@ html {
   background-color: var(--grad-cream);
   color: var(--grad-navy);
   font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   background-color: var(--grad-cream);
   color: var(--grad-navy);
-  overflow-x: hidden;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom);
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-mono-ticket {

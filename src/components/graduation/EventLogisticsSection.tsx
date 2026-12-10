@@ -90,7 +90,7 @@ export const EventLogisticsSection: React.FC = () => {
               </div>
 
               {/* Airport Countdown Ticker */}
-              <div className="rounded-xl bg-[#14274E] text-[#FAF4E8] px-3.5 py-2.5 flex items-center justify-between gap-2 font-mono-ticket text-xs">
+              <div className="rounded-xl bg-[#14274E] text-[#FAF4E8] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono-ticket text-xs">
                 <span className="inline-flex items-center gap-1.5 text-[#FAF4E8]/75 uppercase tracking-wider text-[10px]">
                   <Plane className="w-3 h-3" aria-hidden="true" />
                   <span>COUNTDOWN</span>
@@ -167,7 +167,7 @@ export const EventLogisticsSection: React.FC = () => {
                 href={GRADUATION_EVENT.googleCalendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-2.5 px-3 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-[#FAF4E8] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-[#FAF4E8] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Google Calendar</span>
@@ -175,7 +175,7 @@ export const EventLogisticsSection: React.FC = () => {
               <button
                 type="button"
                 onClick={handleDownloadIcs}
-                className="py-2.5 px-3 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Tải file lịch (.ics)</span>
@@ -201,7 +201,7 @@ export const EventLogisticsSection: React.FC = () => {
                 href={GRADUATION_EVENT.mapsDirectUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-3.5 py-2 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#D93226] hover:bg-[#c2291e] text-[#FAF4E8] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>Mở Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -209,11 +209,11 @@ export const EventLogisticsSection: React.FC = () => {
             </div>
 
             {/* Map Embed */}
-            <div className="w-full flex-1 min-h-[270px] sm:min-h-[300px] rounded-xl overflow-hidden border-2 border-[#14274E]/20 bg-[#EFE6D5]">
+            <div className="w-full flex-1 min-h-[240px] sm:min-h-[300px] rounded-xl overflow-hidden border-2 border-[#14274E]/20 bg-[#EFE6D5]">
               <iframe
                 title="Bản đồ HUTECH Thu Duc Campus (Khu E)"
                 src={GRADUATION_EVENT.mapsEmbedUrl}
-                className="w-full h-full min-h-[270px] sm:min-h-[300px] border-0"
+                className="w-full h-full min-h-[240px] sm:min-h-[300px] border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen

@@ -190,7 +190,7 @@ export const FinalRsvpForm: React.FC<Props> = ({
                   placeholder="Nhập họ tên đầy đủ của bạn"
                   maxLength={100}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] font-semibold text-sm outline-none transition-colors"
+                  className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] font-semibold text-base sm:text-sm outline-none transition-colors"
                 />
               </div>
 
@@ -242,7 +242,7 @@ export const FinalRsvpForm: React.FC<Props> = ({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Gửi vài dòng chúc mừng hoặc dặn dò mình hôm đó nhé..."
-                  className="w-full px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] text-sm outline-none transition-colors resize-none"
+                  className="w-full px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] text-base sm:text-sm outline-none transition-colors resize-none"
                 />
               </div>
 
@@ -253,7 +253,7 @@ export const FinalRsvpForm: React.FC<Props> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.99] disabled:opacity-65 text-[#FAF4E8] font-extrabold text-sm sm:text-base tracking-wide transition-all cursor-pointer shadow-[4px_4px_0px_#14274E] inline-flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.99] disabled:opacity-65 text-[#FAF4E8] font-extrabold text-sm sm:text-base tracking-wide transition-all cursor-pointer shadow-[4px_4px_0px_#14274E] inline-flex items-center justify-center gap-2"
               >
                 {submitting ? (
                   <span>Đang đóng mộc xác nhận...</span>

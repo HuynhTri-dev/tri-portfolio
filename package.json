@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "deploy": "npm run build && wrangler deploy",
     "kb:sync": "tsx scripts/sync-kb.ts",
-    "grad:invites": "tsx scripts/generate-graduation-invites.ts"
+    "grad:invites": "tsx scripts/generate-graduation-invites.ts",
+    "grad:auto-send": "tsx scripts/auto-send-graduation.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.4",
@@ -38,6 +39,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "tsx": "^4.23.15"
   }
 }

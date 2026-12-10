@@ -7,8 +7,15 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
-import { AlertTriangle, Plane, Siren } from "lucide-react";
-import { JOURNEY_MILESTONES, THANK_YOU_NOTE } from "../../data/graduation";
+import { AlertTriangle, Camera, Plane, Siren } from "lucide-react";
+import {
+  JOURNEY_MILESTONES,
+  MEMORY_GALLERY,
+  MILESTONE_PHOTOS,
+  THANK_YOU_NOTE,
+  type GraduationPhoto,
+} from "../../data/graduation";
+import { PolaroidFrame } from "./PolaroidFrame";
 import { MiniPaperPlaneSvg } from "./illustrations/PaperPlaneHeroSvg";
 import {
   MilestoneIllustration,
@@ -106,7 +113,9 @@ function evaluateFlightPath(progress: number, widthPx: number, heightPx: number)
   };
 }
 
-export const FlightJourneyTimeline: React.FC = () => {
+export const FlightJourneyTimeline: React.FC<{
+  onSelectPhoto: (photo: GraduationPhoto) => void;
+}> = ({ onSelectPhoto }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [boxSize, setBoxSize] = useState({ width: 960, height: 1800 });
   const [planePose, setPlanePose] = useState(() => evaluateFlightPath(0, 960, 1800));
@@ -203,7 +212,7 @@ export const FlightJourneyTimeline: React.FC = () => {
             />
           </svg>
 
-          {/* Ground Shadow under the free-flying paper airplane (reacts to altitude/scale) */}
+          {/* Ground Shadow under the free-flying paper airplane (behind cards on mobile, foreground lane on md+) */}
           <div
             aria-hidden="true"
             style={{
@@ -212,12 +221,12 @@ export const FlightJourneyTimeline: React.FC = () => {
               opacity: planePose.opacity * 0.16,
               transform: `translate(-50%, calc(-50% + ${planePose.shadowOffsetY}px)) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale * 0.85}, ${planePose.depthScale * 0.85 * planePose.wingScaleY})`,
             }}
-            className="pointer-events-none absolute z-20 w-14 h-14 flex items-center justify-center blur-[2px] will-change-transform"
+            className="hidden md:flex pointer-events-none absolute z-20 w-14 h-14 items-center justify-center blur-[2px] will-change-transform"
           >
             <MiniPaperPlaneSvg className="w-12 h-12" isShadow />
           </div>
 
-          {/* Free-flying Red Paper Airplane (scales up when swooping near, shrinks when flying away) */}
+          {/* Free-flying Red Paper Airplane (subtle behind cards on mobile so text is never covered; full 3D center lane on md+) */}
           <div
             aria-hidden="true"
             style={{
@@ -226,9 +235,9 @@ export const FlightJourneyTimeline: React.FC = () => {
               opacity: planePose.opacity,
               transform: `translate(-50%, -50%) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale}, ${planePose.depthScale * planePose.wingScaleY})`,
             }}
-            className="pointer-events-none absolute z-30 w-14 h-14 flex items-center justify-center will-change-transform"
+            className="pointer-events-none absolute z-0 md:z-30 opacity-35 md:opacity-100 w-12 h-12 md:w-14 md:h-14 flex items-center justify-center will-change-transform"
           >
-            <MiniPaperPlaneSvg className="w-12 h-12 drop-shadow-sm" />
+            <MiniPaperPlaneSvg className="w-10 h-10 md:w-12 md:h-12 drop-shadow-sm" />
           </div>
 
           {/* Milestones List */}
@@ -244,15 +253,29 @@ export const FlightJourneyTimeline: React.FC = () => {
                   transition={{ duration: 0.5, ease: "easeOut" }}
                   className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center relative"
                 >
-                  {/* Illustration Column */}
+                  {/* Illustration Column + Cleanly Tucked Polaroid */}
                   <div
-                    className={`md:col-span-5 ${
+                    className={`md:col-span-5 relative ${
                       isEven ? "md:order-1" : "md:order-3"
                     }`}
                   >
                     <div className="bg-[#FAF4E8]/95 border-2 border-[#14274E]/15 rounded-2xl p-4 sm:p-5">
                       <MilestoneIllustration year={item.illustrationKey} />
                     </div>
+                    {MILESTONE_PHOTOS[item.illustrationKey] && (
+                      <div
+                        className={`hidden md:block absolute -bottom-10 z-20 ${
+                          isEven ? "-left-8" : "-right-8"
+                        }`}
+                      >
+                        <PolaroidFrame
+                          photo={MILESTONE_PHOTOS[item.illustrationKey]!}
+                          onSelect={onSelectPhoto}
+                          size="sm"
+                          floatDelay={`${idx * 0.4}s`}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Center breathing lane for the curving airplane */}
@@ -368,6 +391,32 @@ export const FlightJourneyTimeline: React.FC = () => {
             </div>
           </div>
         </motion.div>
+
+        {/* Floating Memory Polaroid Strip */}
+        <div className="mt-16 sm:mt-20 space-y-6">
+          <div className="text-center space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFE6D5] text-[#D93226] font-mono-ticket text-xs font-bold uppercase tracking-widest">
+              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>KÝ ỨC 4 NĂM · BẤM ĐỂ XEM LỚN</span>
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-[#14274E]">
+              Những khung hình kỷ niệm
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center gap-3.5 sm:gap-7 py-4">
+            {MEMORY_GALLERY.map((photo, idx) => (
+              <PolaroidFrame
+                key={photo.id}
+                photo={photo}
+                onSelect={onSelectPhoto}
+                size="md"
+                floatDelay={`${idx * 0.45}s`}
+                className="w-full sm:w-48"
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

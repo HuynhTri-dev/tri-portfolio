@@ -129,7 +129,7 @@ export const GraduationAdminDashboard: React.FC<Props> = ({
               value={inviteName}
               onChange={(e) => setInviteName(e.target.value)}
               placeholder="Gõ tên người bạn muốn mời (vd: Anh Tuấn, Minh...)"
-              className="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-[#EFE6D5] text-sm font-semibold text-[#14274E] focus:outline-none focus:ring-2 focus:ring-[#14274E]"
+              className="sm:col-span-5 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#EFE6D5] text-base sm:text-sm font-semibold text-[#14274E] focus:outline-none focus:ring-2 focus:ring-[#14274E]"
             />
             <div className="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-[#14274E]/5 font-mono-ticket text-xs text-[#14274E] flex items-center overflow-x-auto whitespace-nowrap">
               {generatedUrl}

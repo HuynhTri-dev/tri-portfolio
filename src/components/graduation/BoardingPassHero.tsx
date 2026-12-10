@@ -4,11 +4,17 @@
  *              D1 draft persistence, tactile perforated stub tear animation, and paper airplane launch.
  */
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowDown, Check, Plane, Scissors } from "lucide-react";
-import { GRADUATION_EVENT } from "../../data/graduation";
+import {
+  GRADUATION_EVENT,
+  HERO_FLOATING_PHOTOS,
+  HOST_AVATAR,
+  type GraduationPhoto,
+} from "../../data/graduation";
 import { PaperPlaneHeroSvg } from "./illustrations/PaperPlaneHeroSvg";
+import { PolaroidFrame } from "./PolaroidFrame";
 
 interface Props {
   fullName: string;
@@ -18,6 +24,7 @@ interface Props {
   isTorn: boolean;
   onDraftSaved: (guest: { id: string; full_name: string }) => void;
   onLaunchFlight: () => void;
+  onSelectPhoto: (photo: GraduationPhoto) => void;
 }
 
 export const BoardingPassHero: React.FC<Props> = ({
@@ -28,10 +35,20 @@ export const BoardingPassHero: React.FC<Props> = ({
   isTorn,
   onDraftSaved,
   onLaunchFlight,
+  onSelectPhoto,
 }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,8 +89,35 @@ export const BoardingPassHero: React.FC<Props> = ({
   };
 
   return (
-    <section className="relative min-h-screen flex flex-col justify-center px-4 sm:px-6 py-8 sm:py-12">
-      <div className="max-w-5xl w-full mx-auto space-y-6">
+    <section className="relative min-h-screen min-h-[100dvh] flex flex-col justify-center px-3.5 sm:px-6 py-5 sm:py-12 overflow-x-clip">
+      {/* Floating Memory Polaroid Frames around the Boarding Pass (xl+ screens) */}
+      <div className="hidden xl:block pointer-events-none fixed-like-hero-deco" aria-hidden="true" />
+      <div className="hidden xl:block absolute top-10 left-6 2xl:left-14 z-10">
+        <PolaroidFrame
+          photo={HERO_FLOATING_PHOTOS[0]}
+          onSelect={onSelectPhoto}
+          size="sm"
+          floatDelay="0s"
+        />
+      </div>
+      <div className="hidden xl:block absolute bottom-12 left-8 2xl:left-16 z-10">
+        <PolaroidFrame
+          photo={HERO_FLOATING_PHOTOS[1]}
+          onSelect={onSelectPhoto}
+          size="sm"
+          floatDelay="1.1s"
+        />
+      </div>
+      <div className="hidden xl:block absolute top-14 right-6 2xl:right-14 z-10">
+        <PolaroidFrame
+          photo={HERO_FLOATING_PHOTOS[2]}
+          onSelect={onSelectPhoto}
+          size="sm"
+          floatDelay="0.6s"
+        />
+      </div>
+
+      <div className="max-w-5xl w-full mx-auto space-y-6 relative z-20">
         {/* Top subtle editorial header */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/70">
           <div className="flex items-center gap-2">
@@ -87,9 +131,9 @@ export const BoardingPassHero: React.FC<Props> = ({
         <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* LEFT: Main Boarding Pass Body */}
           <motion.div
-            animate={isTorn ? { x: -4, rotate: -0.4 } : { x: 0, rotate: 0 }}
+            animate={isTorn ? (isDesktop ? { x: -4, rotate: -0.4 } : { y: -3 }) : { x: 0, y: 0, rotate: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 20 }}
-            className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-5 sm:p-8 flex flex-col justify-between gap-6 shadow-[6px_6px_0px_#14274E] relative overflow-hidden"
+            className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-4 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 shadow-[4px_4px_0px_#14274E] sm:shadow-[6px_6px_0px_#14274E] relative overflow-hidden"
           >
             {/* Top Route Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#14274E]/15">
@@ -106,16 +150,36 @@ export const BoardingPassHero: React.FC<Props> = ({
               </span>
             </div>
 
-            {/* Center: UNI -> WORLD + Paper Plane Flat Illustration */}
+            {/* Center: UNI -> WORLD + Captain Portrait + Paper Plane Flat Illustration */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
               <div className="sm:col-span-7 space-y-3">
-                <div className="font-mono-ticket text-xs uppercase tracking-widest text-[#14274E]/60">
-                  Hành trình cất cánh
-                </div>
-                <div className="flex items-center gap-3 text-4xl sm:text-5xl font-black tracking-tight leading-none text-[#14274E]">
-                  <span>{GRADUATION_EVENT.routeFrom}</span>
-                  <span className="text-[#D93226] text-3xl sm:text-4xl">→</span>
-                  <span>{GRADUATION_EVENT.routeTo}</span>
+                {/* Captain Portrait Badge + Route */}
+                <div className="flex items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPhoto(HOST_AVATAR)}
+                    title="Bấm xem ảnh cơ trưởng Huỳnh Minh Trí"
+                    className="group relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#EFE6D5] border-2 border-[#14274E] p-1 shadow-[3px_3px_0px_#D93226] hover:scale-105 transition-transform cursor-pointer"
+                  >
+                    <img
+                      src={HOST_AVATAR.src}
+                      alt={HOST_AVATAR.caption}
+                      className="w-full h-full object-cover rounded-xl"
+                    />
+                    <span className="absolute -bottom-2 -right-2 px-1.5 py-0.5 rounded bg-[#14274E] text-[#FAF4E8] font-mono-ticket text-[9px] font-bold tracking-wider">
+                      CAPTAIN
+                    </span>
+                  </button>
+                  <div>
+                    <div className="font-mono-ticket text-xs uppercase tracking-widest text-[#14274E]/60">
+                      Hành trình cất cánh
+                    </div>
+                    <div className="flex items-center gap-2.5 text-3xl sm:text-5xl font-black tracking-tight leading-none text-[#14274E] mt-1">
+                      <span>{GRADUATION_EVENT.routeFrom}</span>
+                      <span className="text-[#D93226] text-2xl sm:text-4xl">→</span>
+                      <span>{GRADUATION_EVENT.routeTo}</span>
+                    </div>
+                  </div>
                 </div>
                 <p className="text-sm sm:text-base leading-relaxed text-[#14274E]/85">
                   {invitedName ? (
@@ -130,7 +194,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                 </p>
               </div>
 
-              <div className="sm:col-span-5">
+              <div className="sm:col-span-5 max-w-[210px] sm:max-w-none mx-auto w-full">
                 <PaperPlaneHeroSvg launched={isTorn} />
               </div>
             </div>
@@ -173,15 +237,26 @@ export const BoardingPassHero: React.FC<Props> = ({
             )}
           </motion.div>
 
-          {/* RIGHT: Tearable Navy Ticket Stub */}
+          {/* Mobile horizontal perforation + scissors cue (< lg) */}
+          <div className="flex lg:hidden items-center justify-center gap-2 my-1 px-4" aria-hidden="true">
+            <span className="flex-1 border-t-2 border-dashed border-[#14274E]/35" />
+            <span className="w-6 h-6 rounded-full bg-[#D93226] text-[#FAF4E8] flex items-center justify-center shadow-xs">
+              <Scissors className="w-3.5 h-3.5" />
+            </span>
+            <span className="flex-1 border-t-2 border-dashed border-[#14274E]/35" />
+          </div>
+
+          {/* RIGHT / BOTTOM: Tearable Navy Ticket Stub */}
           <motion.div
             animate={
               isTorn
-                ? { x: 24, y: 14, rotate: 5.5 }
+                ? isDesktop
+                  ? { x: 20, y: 12, rotate: 4.5 }
+                  : { x: 0, y: 10, rotate: 1.2 }
                 : { x: 0, y: 0, rotate: 0 }
             }
             transition={{ type: "spring", stiffness: 170, damping: 16 }}
-            className="lg:col-span-4 mt-4 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-[6px_6px_0px_#D93226] relative"
+            className="lg:col-span-4 mt-1 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-4 sm:p-7 flex flex-col justify-between gap-5 shadow-[4px_4px_0px_#D93226] sm:shadow-[6px_6px_0px_#D93226] relative"
           >
             {/* Ticket punch-hole notches & scissor tear cue on desktop */}
             <span
@@ -226,7 +301,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                     placeholder="Ví dụ: Nguyễn Văn Minh"
                     maxLength={100}
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF4E8] text-[#14274E] placeholder:text-[#14274E]/40 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-[#D93226]"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#FAF4E8] text-[#14274E] placeholder:text-[#14274E]/40 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#D93226]"
                   />
                   {error && (
                     <p className="mt-1.5 text-xs text-[#FFB4AE] font-medium">{error}</p>
@@ -236,7 +311,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-4 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.98] disabled:opacity-65 text-[#FAF4E8] font-bold text-sm tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.98] disabled:opacity-65 text-[#FAF4E8] font-bold text-sm tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   {submitting ? (
                     <span>Đang xé vé & cất cánh...</span>

@@ -49,6 +49,7 @@ export const SouvenirTicketCard: React.FC<Props> = ({
   showTicketDownload = true,
 }) => {
   const [downloading, setDownloading] = useState(false);
+  const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null);
 
   const handleDownloadPng = async () => {
     setDownloading(true);
@@ -234,13 +235,45 @@ export const SouvenirTicketCard: React.FC<Props> = ({
         1055
       );
 
-      const url = canvas.toDataURL("image/png");
+      const filename = `ve-tot-nghiep-${slugifyName(fullName)}.png`;
+      const dataUrl = canvas.toDataURL("image/png");
+      setSavedPreviewUrl(dataUrl);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/png")
+      );
+
+      // On iOS/Android mobile browsers that support Web Share with files, allow 1-tap Share / Save to Photos
+      if (
+        blob &&
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function"
+      ) {
+        const file = new File([blob], filename, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: "Vé Khởi Hành Tốt Nghiệp — Huỳnh Minh Trí",
+            });
+            return;
+          } catch {
+            // User cancelled share sheet -> fallback to direct download below
+          }
+        }
+      }
+
+      const url = blob ? URL.createObjectURL(blob) : dataUrl;
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ve-tot-nghiep-${slugifyName(fullName)}.png`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      if (blob) {
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
     } finally {
       setDownloading(false);
     }
@@ -288,13 +321,26 @@ export const SouvenirTicketCard: React.FC<Props> = ({
             type="button"
             onClick={handleDownloadPng}
             disabled={downloading}
-            className="w-full py-3 px-4 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] active:scale-[0.99] text-[#FAF4E8] font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] active:scale-[0.99] text-[#FAF4E8] font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <span className="inline-flex items-center gap-2">
               <Download className="w-4 h-4" aria-hidden="true" />
-              <span>{downloading ? "Đang xuất ảnh vé..." : "Tải thẻ vé kỷ niệm (PNG)"}</span>
+              <span>{downloading ? "Đang xuất ảnh vé..." : "Tải / Lưu thẻ vé kỷ niệm (PNG)"}</span>
             </span>
           </button>
+
+          {savedPreviewUrl && (
+            <div className="bg-[#EFE6D5] rounded-xl p-2.5 space-y-1.5 text-center">
+              <p className="text-[11px] font-semibold text-[#14274E]/75">
+                Nếu đang mở trong Zalo/Messenger: nhấn giữ vào ảnh bên dưới để chọn <strong>Lưu ảnh</strong> nhé!
+              </p>
+              <img
+                src={savedPreviewUrl}
+                alt="Thẻ vé kỷ niệm tốt nghiệp"
+                className="w-full max-w-[260px] mx-auto rounded-lg border border-[#14274E]/20"
+              />
+            </div>
+          )}
         </div>
       )}
 
