@@ -23,6 +23,7 @@ export default defineConfig({
     '/skills': '/blog',
     '/skill': '/blog',
     '/matrix': '/blog',
+    '/tot-nghiep': '/graduation',
   },
   markdown: {
     processor: unified({

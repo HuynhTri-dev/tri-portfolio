@@ -1,0 +1,49 @@
+---
+/**
+ * @name GraduationLayout.astro
+ * @description Standalone cream/red/navy layout for the Graduation Boarding Pass invitation.
+ */
+import "../styles/graduation.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  invitedName?: string | null;
+}
+
+const {
+  invitedName,
+  title = invitedName
+    ? `Thư mời tốt nghiệp gửi ${invitedName} — Huỳnh Minh Trí`
+    : "Vé Khởi Hành Lễ Tốt Nghiệp — Huỳnh Minh Trí (2022–2027)",
+  description = "07:30 Thứ Sáu, ngày 15/01/2027 · Hội trường E3.05-01 (HUTECH Thu Duc Campus). Cùng mình cất cánh từ UNI → WORLD!",
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#FAF4E8" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>{title}</title>
+  </head>
+  <body class="bg-[#FAF4E8] text-[#14274E] selection:bg-[#D93226] selection:text-[#FAF4E8]">
+    <slot />
+  </body>
+</html>

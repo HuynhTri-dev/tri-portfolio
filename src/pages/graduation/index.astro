@@ -1,0 +1,17 @@
+---
+/**
+ * @name /graduation
+ * @description Standalone Boarding Pass graduation invitation page supporting personalized ?to=<Name>.
+ */
+import GraduationLayout from "../../layouts/GraduationLayout.astro";
+import { GraduationExperience } from "../../components/graduation/GraduationExperience";
+
+export const prerender = false;
+
+const rawTo = Astro.url.searchParams.get("to") || "";
+const invitedName = rawTo.trim().slice(0, 80) || null;
+---
+
+<GraduationLayout invitedName={invitedName}>
+  <GraduationExperience client:load invitedName={invitedName} />
+</GraduationLayout>

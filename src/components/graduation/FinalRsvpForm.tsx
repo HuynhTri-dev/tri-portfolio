@@ -1,0 +1,256 @@
+/**
+ * @name FinalRsvpForm.tsx
+ * @description Final confirmation form at the bottom of the invitation.
+ *              Promotes the guest's D1 record from 'draft' -> 'go' | 'maybe' | 'declined'.
+ */
+
+import React, { useState } from "react";
+import { motion } from "motion/react";
+
+export type FinalRsvpStatus = "go" | "maybe" | "declined";
+export type RelationshipType = "university" | "colleague" | "family" | "other";
+
+interface Props {
+  guestId: string | null;
+  fullName: string;
+  invitedName?: string | null;
+  onFullNameChange: (name: string) => void;
+  onConfirmed: (guest: {
+    id: string;
+    full_name: string;
+    status: FinalRsvpStatus;
+  }) => void;
+}
+
+const STATUS_OPTIONS: { value: FinalRsvpStatus; label: string; sub: string }[] = [
+  { value: "go", label: "Chắc chắn đi!", sub: "Hẹn gặp Trí ở Hội trường E3.05-01" },
+  { value: "maybe", label: "Chưa chắc lắm", sub: "Mình đang cố sắp xếp lịch" },
+  { value: "declined", label: "Tiếc quá, bận mất rồi", sub: "Gửi lời chúc từ xa nhé!" },
+];
+
+const RELATIONSHIP_OPTIONS: { value: RelationshipType; label: string }[] = [
+  { value: "university", label: "Bạn Đại học" },
+  { value: "colleague", label: "Đồng nghiệp / Sếp / Lead" },
+  { value: "family", label: "Gia đình / Người thân" },
+  { value: "other", label: "Bạn bè khác" },
+];
+
+export const FinalRsvpForm: React.FC<Props> = ({
+  guestId,
+  fullName,
+  invitedName,
+  onFullNameChange,
+  onConfirmed,
+}) => {
+  const [status, setStatus] = useState<FinalRsvpStatus>("go");
+  const [relationship, setRelationship] = useState<RelationshipType>("university");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedStatus, setSubmittedStatus] = useState<FinalRsvpStatus | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = fullName.trim();
+    if (trimmedName.length < 2) {
+      setError("Vui lòng nhập họ tên đầy đủ của bạn.");
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/graduation/rsvp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: guestId || undefined,
+          fullName: trimmedName,
+          invitedName: invitedName || undefined,
+          status,
+          relationship,
+          message: message.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Không thể gửi xác nhận.");
+      }
+      setSubmittedStatus(data.guest.status);
+      onConfirmed(data.guest);
+    } catch (err: any) {
+      setError(err?.message || "Có lỗi khi gửi xác nhận, bạn thử lại nhé!");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section id="rsvp-section" className="py-14 sm:py-20 px-4 sm:px-6">
+      <div className="max-w-3xl mx-auto">
+        <div className="bg-[#FAF4E8] border-2 border-[#14274E] rounded-3xl p-6 sm:p-10 shadow-[6px_6px_0px_#D93226]">
+          {submittedStatus ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center space-y-5 py-4"
+            >
+              <div className="inline-block border-2 border-[#D93226] text-[#D93226] px-4 py-1.5 rounded-lg font-mono-ticket text-xs font-extrabold tracking-widest uppercase -rotate-2">
+                {submittedStatus === "go"
+                  ? "✓ CONFIRMED · STATUS: GO"
+                  : submittedStatus === "maybe"
+                  ? "✓ RECORDED · STATUS: MAYBE"
+                  : "✓ WISHES RECEIVED"}
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-[#14274E]">
+                {submittedStatus === "go"
+                  ? `Hẹn gặp ${fullName} tại Hội trường E3.05-01 nhé!`
+                  : submittedStatus === "maybe"
+                  ? `Cảm ơn ${fullName}! Mong bạn sắp xếp qua chụp ảnh cùng mình nhé.`
+                  : `Cảm ơn lời chúc của ${fullName}! Hẹn kèo cà phê sau lễ nhé.`}
+              </h3>
+              <p className="text-sm text-[#14274E]/75 max-w-md mx-auto">
+                Thông tin xác nhận của bạn đã được lưu vào danh sách chuyến bay <strong>GRAD-27</strong>.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSubmittedStatus(null)}
+                className="px-4 py-2 rounded-xl bg-[#EFE6D5] hover:bg-[#e5d8c0] text-[#14274E] text-xs font-bold transition-colors cursor-pointer"
+              >
+                Chỉnh sửa lại xác nhận
+              </button>
+            </motion.div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-1.5 border-b border-[#14274E]/15 pb-4">
+                <span className="font-mono-ticket text-xs font-bold uppercase tracking-widest text-[#D93226]">
+                  ● FINAL CHECK-IN · XÁC NHẬN THAM DỰ
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-[#14274E]">
+                  Bạn sẽ đến chung vui cùng mình chứ?
+                </h2>
+                <p className="text-xs sm:text-sm text-[#14274E]/75">
+                  Xác nhận ở đây để mình chuẩn bị đón bạn thật chu đáo (chuyển trạng thái vé từ <strong>Draft → Go</strong>).
+                </p>
+              </div>
+
+              {/* Full Name */}
+              <div>
+                <label
+                  htmlFor="rsvp-fullname"
+                  className="block font-mono-ticket text-xs font-bold uppercase tracking-wider text-[#14274E]/75 mb-1.5"
+                >
+                  Họ và tên đầy đủ
+                </label>
+                <input
+                  id="rsvp-fullname"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => {
+                    onFullNameChange(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Nhập họ tên đầy đủ của bạn"
+                  maxLength={100}
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] font-semibold text-sm outline-none transition-colors"
+                />
+              </div>
+
+              {/* Attendance Status */}
+              <div className="space-y-2">
+                <span className="block font-mono-ticket text-xs font-bold uppercase tracking-wider text-[#14274E]/75">
+                  Trạng thái tham dự
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {STATUS_OPTIONS.map((opt) => {
+                    const active = status === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setStatus(opt.value)}
+                        className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#14274E] text-[#FAF4E8] border-[#14274E]"
+                            : "bg-[#FAF4E8] text-[#14274E] border-[#14274E]/20 hover:border-[#14274E]"
+                        }`}
+                      >
+                        <div className="font-bold text-sm">{opt.label}</div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            active ? "text-[#FAF4E8]/75" : "text-[#14274E]/65"
+                          }`}
+                        >
+                          {opt.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Relationship */}
+              <div className="space-y-2">
+                <span className="block font-mono-ticket text-xs font-bold uppercase tracking-wider text-[#14274E]/75">
+                  Bạn đồng hành ở chặng nào của mình?
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {RELATIONSHIP_OPTIONS.map((opt) => {
+                    const active = relationship === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setRelationship(opt.value)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#D93226] text-[#FAF4E8]"
+                            : "bg-[#EFE6D5] text-[#14274E] hover:bg-[#e5d8c0]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Message / Wish */}
+              <div>
+                <label
+                  htmlFor="rsvp-message"
+                  className="block font-mono-ticket text-xs font-bold uppercase tracking-wider text-[#14274E]/75 mb-1.5"
+                >
+                  Lời chúc / Nhắn nhủ ngắn (tùy chọn)
+                </label>
+                <textarea
+                  id="rsvp-message"
+                  rows={3}
+                  maxLength={500}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Gửi vài dòng chúc mừng hoặc dặn dò mình hôm đó nhé..."
+                  className="w-full px-4 py-3 rounded-xl bg-[#EFE6D5] border-2 border-transparent focus:border-[#14274E] focus:bg-[#FAF4E8] text-[#14274E] text-sm outline-none transition-colors resize-none"
+                />
+              </div>
+
+              {error && (
+                <p className="text-xs font-semibold text-[#D93226]">{error}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3.5 px-6 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.99] disabled:opacity-65 text-[#FAF4E8] font-extrabold text-sm sm:text-base tracking-wide transition-all cursor-pointer shadow-[4px_4px_0px_#14274E]"
+              >
+                {submitting ? "Đang đóng mộc xác nhận..." : "Xác nhận tham dự (Check-in) ✈"}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};

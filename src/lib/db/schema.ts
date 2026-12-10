@@ -213,4 +213,18 @@ CREATE INDEX IF NOT EXISTS idx_skill_nodes_domain ON skill_nodes(domain_id);
 CREATE INDEX IF NOT EXISTS idx_skill_nodes_parent ON skill_nodes(parent_id);
 CREATE INDEX IF NOT EXISTS idx_graph_edges_source ON skill_graph_edges(source_node_id);
 CREATE INDEX IF NOT EXISTS idx_article_skills_node ON article_skill_links(skill_node_id);
+
+CREATE TABLE IF NOT EXISTS graduation_guests (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    invited_name TEXT,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'go', 'maybe', 'declined')),
+    relationship TEXT,
+    message TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_graduation_guests_status ON graduation_guests(status);
+CREATE INDEX IF NOT EXISTS idx_graduation_guests_updated ON graduation_guests(updated_at DESC);
 `;

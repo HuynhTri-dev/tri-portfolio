@@ -1,0 +1,76 @@
+---
+/**
+ * @name /graduation/admin
+ * @description Private admin page for viewing graduation guest RSVPs and generating ?to= invite links.
+ */
+import GraduationLayout from "../../layouts/GraduationLayout.astro";
+import { GraduationAdminDashboard } from "../../components/graduation/GraduationAdminDashboard";
+import {
+  GraduationService,
+  getConfiguredGraduationAdminKey,
+} from "../../lib/services/graduation.service";
+
+export const prerender = false;
+
+const providedKey = (Astro.url.searchParams.get("key") || "").trim();
+const expectedKey = await getConfiguredGraduationAdminKey();
+const isAuthorized = Boolean(providedKey && providedKey === expectedKey);
+
+let data: { guests: any[]; stats: any } | null = null;
+if (isAuthorized) {
+  const service = new GraduationService();
+  data = await service.listGuests();
+}
+
+const siteOrigin = Astro.url.origin;
+---
+
+<GraduationLayout title="Admin — Danh sách khách mời Lễ Tốt Nghiệp">
+  {isAuthorized && data ? (
+    <GraduationAdminDashboard
+      client:load
+      initialGuests={data.guests}
+      initialStats={data.stats}
+      adminKey={providedKey}
+      siteOrigin={siteOrigin}
+    />
+  ) : (
+    <main class="min-h-screen flex items-center justify-center px-4 bg-[#FAF4E8] text-[#14274E]">
+      <form
+        method="GET"
+        action="/graduation/admin"
+        class="w-full max-w-sm bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl p-6 shadow-[5px_5px_0px_#D93226] space-y-4"
+      >
+        <div class="space-y-1">
+          <span class="font-mono-ticket text-xs font-bold uppercase tracking-widest text-[#D93226]">
+            RESTRICTED · FLIGHT MANIFEST
+          </span>
+          <h1 class="text-xl font-black">Nhập Admin Key</h1>
+          <p class="text-xs text-[#14274E]/70">
+            Nhập mã bí mật để xem danh sách khách mời lễ tốt nghiệp.
+          </p>
+        </div>
+
+        {providedKey && (
+          <p class="text-xs font-semibold text-[#D93226]">
+            Key không đúng, vui lòng thử lại.
+          </p>
+        )}
+
+        <input
+          type="password"
+          name="key"
+          required
+          placeholder="GRADUATION_ADMIN_KEY"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-[#EFE6D5] text-sm font-semibold text-[#14274E] focus:outline-none focus:ring-2 focus:ring-[#14274E]"
+        />
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-xl bg-[#14274E] hover:bg-[#1E3A6E] text-[#FAF4E8] text-sm font-bold cursor-pointer"
+        >
+          Mở danh sách →
+        </button>
+      </form>
+    </main>
+  )}
+</GraduationLayout>

@@ -1,0 +1,279 @@
+/**
+ * @name BoardingPassHero.tsx
+ * @description Interactive Graduation Boarding Pass with personalized ?to= passenger input,
+ *              D1 draft persistence, perforated stub tear animation, and paper airplane launch.
+ */
+
+import React, { useState } from "react";
+import { motion } from "motion/react";
+import { GRADUATION_EVENT } from "../../data/graduation";
+import { PaperPlaneHeroSvg } from "./illustrations/PaperPlaneHeroSvg";
+
+interface Props {
+  fullName: string;
+  onFullNameChange: (name: string) => void;
+  invitedName?: string | null;
+  guestId: string | null;
+  isTorn: boolean;
+  onDraftSaved: (guest: { id: string; full_name: string }) => void;
+  onLaunchFlight: () => void;
+}
+
+export const BoardingPassHero: React.FC<Props> = ({
+  fullName,
+  onFullNameChange,
+  invitedName,
+  guestId,
+  isTorn,
+  onDraftSaved,
+  onLaunchFlight,
+}) => {
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = fullName.trim();
+    if (trimmed.length < 2) {
+      setError("Nhập họ tên đầy đủ của bạn để in lên vé nhé!");
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/graduation/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: guestId || undefined,
+          fullName: trimmed,
+          invitedName: invitedName || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Không thể lưu thông tin vé.");
+      }
+      onDraftSaved(data.guest);
+      onLaunchFlight();
+    } catch (err: any) {
+      setError(err?.message || "Có lỗi nhỏ khi lưu vé, bạn thử bấm lại nhé!");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="relative min-h-[92vh] flex flex-col justify-center px-4 sm:px-6 py-10 sm:py-14">
+      <div className="max-w-5xl w-full mx-auto space-y-6">
+        {/* Top subtle editorial header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/70">
+          <div className="flex items-center gap-2">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D93226]" />
+            <span>THƯ MỜI LỄ TỐT NGHIỆP · {GRADUATION_EVENT.hostName}</span>
+          </div>
+          <span>FLIGHT {GRADUATION_EVENT.flightNo} · HUTECH</span>
+        </div>
+
+        {/* Boarding Pass Container (Split into Main Ticket + Tearable Stub) */}
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* LEFT: Main Boarding Pass Body */}
+          <div className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-5 sm:p-8 flex flex-col justify-between gap-6 shadow-[6px_6px_0px_#14274E] relative overflow-hidden">
+            {/* Top Route Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#14274E]/15">
+              <div className="flex items-center gap-2.5">
+                <span className="px-2.5 py-1 rounded bg-[#14274E] text-[#FAF4E8] text-xs font-mono-ticket font-bold tracking-wider">
+                  BOARDING PASS
+                </span>
+                <span className="text-xs font-semibold text-[#D93226] uppercase tracking-wider">
+                  Chuyến bay rời giảng đường
+                </span>
+              </div>
+              <span className="font-mono-ticket text-xs font-semibold text-[#14274E]/70">
+                CLASS OF 2022–2026
+              </span>
+            </div>
+
+            {/* Center: UNI -> WORLD + Paper Plane Flat Illustration */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+              <div className="sm:col-span-7 space-y-3">
+                <div className="font-mono-ticket text-xs uppercase tracking-widest text-[#14274E]/60">
+                  Hành trình cất cánh
+                </div>
+                <div className="flex items-center gap-3 text-4xl sm:text-5xl font-black tracking-tight leading-none text-[#14274E]">
+                  <span>{GRADUATION_EVENT.routeFrom}</span>
+                  <span className="text-[#D93226] text-3xl sm:text-4xl">→</span>
+                  <span>{GRADUATION_EVENT.routeTo}</span>
+                </div>
+                <p className="text-sm sm:text-base leading-relaxed text-[#14274E]/85">
+                  {invitedName ? (
+                    <>
+                      Chào <strong className="text-[#D93226]">{invitedName}</strong>! Mình sắp chính thức khép lại 4 năm đại học — cùng mình xé vé và nhìn lại hành trình trước khi đến chung vui nhé.
+                    </>
+                  ) : (
+                    <>
+                      Mình sắp chính thức khép lại 4 năm giảng đường — nhập tên bạn để in vé, cùng mình nhìn lại hành trình và hẹn gặp trong ngày tốt nghiệp nhé!
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="sm:col-span-5">
+                <PaperPlaneHeroSvg launched={isTorn} />
+              </div>
+            </div>
+
+            {/* Event Details Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#14274E]/15">
+              <div className="bg-[#EFE6D5] rounded-xl px-3.5 py-2.5">
+                <span className="block font-mono-ticket text-[11px] uppercase tracking-wider text-[#14274E]/60">
+                  Thời gian
+                </span>
+                <strong className="block text-sm font-bold text-[#14274E] mt-0.5">
+                  {GRADUATION_EVENT.timeDisplay} · {GRADUATION_EVENT.shortDate}
+                </strong>
+                <span className="block text-xs text-[#14274E]/75">Thứ Sáu</span>
+              </div>
+              <div className="bg-[#EFE6D5] rounded-xl px-3.5 py-2.5 sm:col-span-2">
+                <span className="block font-mono-ticket text-[11px] uppercase tracking-wider text-[#14274E]/60">
+                  Cổng khởi hành (Địa điểm)
+                </span>
+                <strong className="block text-sm font-bold text-[#D93226] mt-0.5">
+                  {GRADUATION_EVENT.venueRoom}
+                </strong>
+                <span className="block text-xs text-[#14274E]/80">
+                  {GRADUATION_EVENT.campusName}
+                </span>
+              </div>
+            </div>
+
+            {/* Stamped "BOARDED" overlay once torn */}
+            {isTorn && (
+              <motion.div
+                initial={{ scale: 2.1, opacity: 0, rotate: -18 }}
+                animate={{ scale: 1, opacity: 0.92, rotate: -10 }}
+                transition={{ type: "spring", stiffness: 280, damping: 18 }}
+                className="pointer-events-none absolute top-5 right-5 border-2 border-[#D93226] text-[#D93226] px-3 py-1 rounded-md font-mono-ticket text-xs font-extrabold tracking-widest uppercase bg-[#FAF4E8]/90"
+              >
+                ✓ BOARDED · DRAFT SAVED
+              </motion.div>
+            )}
+          </div>
+
+          {/* RIGHT: Tearable Navy Ticket Stub */}
+          <motion.div
+            animate={
+              isTorn
+                ? { x: 14, y: 8, rotate: 2.5 }
+                : { x: 0, y: 0, rotate: 0 }
+            }
+            transition={{ type: "spring", stiffness: 200, damping: 20 }}
+            className="lg:col-span-4 mt-4 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/45 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-[6px_6px_0px_#D93226] relative"
+          >
+            {/* Ticket punch-hole notches on desktop */}
+            <span
+              aria-hidden="true"
+              className="hidden lg:block absolute -top-3.5 -left-3.5 w-6 h-6 rounded-full bg-[#FAF4E8] border-b-2 border-[#14274E]"
+            />
+            <span
+              aria-hidden="true"
+              className="hidden lg:block absolute -bottom-3.5 -left-3.5 w-6 h-6 rounded-full bg-[#FAF4E8] border-t-2 border-[#14274E]"
+            />
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between font-mono-ticket text-xs text-[#FAF4E8]/70">
+                <span>PASSENGER STUB</span>
+                <span className="px-2 py-0.5 rounded bg-[#D93226] text-[#FAF4E8] font-bold">
+                  VIP · 01A
+                </span>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="passenger-name"
+                    className="block font-mono-ticket text-[11px] uppercase tracking-wider text-[#FAF4E8]/75 mb-1.5"
+                  >
+                    Họ và tên đầy đủ hành khách
+                  </label>
+                  <input
+                    id="passenger-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => {
+                      onFullNameChange(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="Ví dụ: Nguyễn Văn Minh"
+                    maxLength={100}
+                    required
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF4E8] text-[#14274E] placeholder:text-[#14274E]/40 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-[#D93226]"
+                  />
+                  {error && (
+                    <p className="mt-1.5 text-xs text-[#FFB4AE] font-medium">{error}</p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 px-4 rounded-xl bg-[#D93226] hover:bg-[#c2291e] active:scale-[0.98] disabled:opacity-65 text-[#FAF4E8] font-bold text-sm tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                >
+                  {submitting ? (
+                    <span>Đang in vé...</span>
+                  ) : isTorn ? (
+                    <>
+                      <span>Bay xuống hành trình</span>
+                      <span aria-hidden="true">↓</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Xác nhận đi cùng mình</span>
+                      <span aria-hidden="true">✈</span>
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <p className="text-[11px] leading-relaxed text-[#FAF4E8]/70">
+                * Tên bạn sẽ được ghi nhận ở trạng thái <strong className="text-[#FAF4E8]">Draft</strong>. Cuối hành trình sẽ có bảng xác nhận chính thức xem bạn có tham dự được không nhé!
+              </p>
+            </div>
+
+            {/* Minimal Flat Barcode */}
+            <div className="pt-2 space-y-1.5">
+              <div className="h-8 w-full flex items-stretch gap-[3px] opacity-85" aria-hidden="true">
+                {[3, 1, 4, 2, 1, 5, 2, 1, 3, 2, 4, 1, 2, 5, 1, 3, 2, 1, 4, 2, 3, 1, 2].map(
+                  (w, idx) => (
+                    <span
+                      key={idx}
+                      className="bg-[#FAF4E8] rounded-[1px]"
+                      style={{ flexGrow: w }}
+                    />
+                  )
+                )}
+              </div>
+              <div className="flex justify-between font-mono-ticket text-[10px] tracking-widest text-[#FAF4E8]/60">
+                <span>HUTECH-E30501</span>
+                <span>15JAN2027</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Subtle scroll hint */}
+        <div className="flex justify-center pt-2">
+          <a
+            href="#journey-start"
+            className="inline-flex items-center gap-2 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/55 hover:text-[#D93226] transition-colors"
+          >
+            <span>Hoặc cuộn nhẹ để xem trước hành trình 2022–2026</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+};

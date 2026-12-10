@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --grad-cream: #FAF4E8;
+  --grad-cream-deep: #EFE6D5;
+  --grad-cream-line: rgba(20, 39, 78, 0.14);
+  --grad-navy: #14274E;
+  --grad-navy-soft: #1E3A6E;
+  --grad-red: #D93226;
+  --grad-red-deep: #A82018;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--grad-cream);
+  color: var(--grad-navy);
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--grad-cream);
+  color: var(--grad-navy);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-ticket {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Subtle flat vector animations (GPU-friendly, zero heavy JS overhead) */
+@keyframes gradFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes gradDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(8px); }
+}
+
+@keyframes gradSteam {
+  0% { transform: translateY(0px); opacity: 0.15; }
+  50% { transform: translateY(-6px); opacity: 0.75; }
+  100% { transform: translateY(-12px); opacity: 0; }
+}
+
+@keyframes gradGlow {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes gradPulseBar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.12); }
+}
+
+@keyframes gradCompass {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(16deg); }
+}
+
+.anim-float {
+  animation: gradFloat 4.2s ease-in-out infinite;
+}
+
+.anim-drift {
+  animation: gradDrift 6.5s ease-in-out infinite;
+}
+
+.anim-steam {
+  animation: gradSteam 2.6s ease-out infinite;
+}
+
+.anim-glow {
+  animation: gradGlow 2.4s ease-in-out infinite;
+}
+
+.anim-pulse-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: gradPulseBar 3.2s ease-in-out infinite;
+}
+
+.anim-compass {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gradCompass 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float,
+  .anim-drift,
+  .anim-steam,
+  .anim-glow,
+  .anim-pulse-bar,
+  .anim-compass {
+    animation: none !important;
+  }
+}
