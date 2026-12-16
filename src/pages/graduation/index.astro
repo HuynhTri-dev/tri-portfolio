@@ -10,6 +10,12 @@ export const prerender = false;
 
 const rawTo = Astro.url.searchParams.get("to") || "";
 const invitedName = rawTo.trim().slice(0, 80) || null;
+
+// Cache rendered HTML at Cloudflare Edge per unique URL/query (?to=<Name> stays isolated)
+Astro.response.headers.set(
+  "Cache-Control",
+  "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
+);
 ---
 
 <GraduationLayout invitedName={invitedName}>

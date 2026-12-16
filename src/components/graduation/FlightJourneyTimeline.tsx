@@ -5,7 +5,7 @@
  *              back into the distance) with altitude-reactive ground shadow and tangent banking.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { AlertTriangle, Camera, Plane, Siren } from "lucide-react";
 import {
@@ -17,26 +17,30 @@ import {
 } from "../../data/graduation";
 import { PolaroidFrame } from "./PolaroidFrame";
 import { MiniPaperPlaneSvg } from "./illustrations/PaperPlaneHeroSvg";
+import type { FlightControlState } from "./three/PaperPlane3DCanvas";
 import {
   MilestoneIllustration,
   ThankYouIllustration,
 } from "./illustrations/MilestoneIllustrations";
 
+const LazyPaperPlane3DCanvas = lazy(() => import("./three/PaperPlane3DCanvas"));
+
 type Point = { x: number; y: number };
 type CubicSegment = { p0: Point; p1: Point; p2: Point; p3: Point };
 
-// Sinuous S-curve flight path in normalized viewBox (0..1000 x 0..2000)
+// Sinuous S-curve flight path in normalized viewBox (0..1000 x 0..2000),
+// woven cleanly within the center breathing corridor (x ~ 435..565) so the 3D plane never covers card text
 const FLIGHT_SEGMENTS: CubicSegment[] = [
   // Entry from afar -> swoop right (2022)
-  { p0: { x: 500, y: 0 }, p1: { x: 690, y: 110 }, p2: { x: 660, y: 260 }, p3: { x: 560, y: 390 } },
+  { p0: { x: 500, y: 0 }, p1: { x: 585, y: 110 }, p2: { x: 565, y: 260 }, p3: { x: 525, y: 390 } },
   // Sweep left across center (2023)
-  { p0: { x: 560, y: 390 }, p1: { x: 455, y: 520 }, p2: { x: 330, y: 610 }, p3: { x: 420, y: 770 } },
+  { p0: { x: 525, y: 390 }, p1: { x: 480, y: 520 }, p2: { x: 430, y: 610 }, p3: { x: 465, y: 770 } },
   // Sweep right across center (2024)
-  { p0: { x: 420, y: 770 }, p1: { x: 510, y: 930 }, p2: { x: 675, y: 990 }, p3: { x: 585, y: 1170 } },
+  { p0: { x: 465, y: 770 }, p1: { x: 505, y: 930 }, p2: { x: 565, y: 990 }, p3: { x: 530, y: 1170 } },
   // Sweep left across center (2025)
-  { p0: { x: 585, y: 1170 }, p1: { x: 505, y: 1340 }, p2: { x: 330, y: 1420 }, p3: { x: 430, y: 1600 } },
+  { p0: { x: 530, y: 1170 }, p1: { x: 495, y: 1340 }, p2: { x: 435, y: 1420 }, p3: { x: 470, y: 1600 } },
   // Final loop banking away into the horizon (2026 -> Thank You)
-  { p0: { x: 430, y: 1600 }, p1: { x: 525, y: 1765 }, p2: { x: 620, y: 1860 }, p3: { x: 500, y: 1990 } },
+  { p0: { x: 470, y: 1600 }, p1: { x: 515, y: 1765 }, p2: { x: 555, y: 1860 }, p3: { x: 500, y: 1990 } },
 ];
 
 const FLIGHT_PATH_D = [
@@ -81,9 +85,33 @@ function evaluateFlightPath(progress: number, widthPx: number, heightPx: number)
     6 * mt * t * (p2.y - p1.y) +
     3 * t * t * (p3.y - p2.y);
 
+  // Second derivative for signed curvature (drives natural left/right wing banking into turns)
+  const ddx =
+    6 * mt * (p2.x - 2 * p1.x + p0.x) +
+    6 * t * (p3.x - 2 * p2.x + p1.x);
+  const ddy =
+    6 * mt * (p2.y - 2 * p1.y + p0.y) +
+    6 * t * (p3.y - 2 * p2.y + p1.y);
+
   const scaleX = widthPx / 1000;
   const scaleY = heightPx / 2000;
-  const angleDeg = (Math.atan2(dy * scaleY, dx * scaleX) * 180) / Math.PI;
+  const vx = dx * scaleX;
+  const vy = dy * scaleY;
+  const ax = ddx * scaleX;
+  const ay = ddy * scaleY;
+
+  const angleRad = Math.atan2(vy, vx);
+  const angleDeg = (angleRad * 180) / Math.PI;
+
+  // Signed turning curvature + lateral drift -> natural aerodynamic banking roll (-0.72..+0.72 rad)
+  const speedSq = vx * vx + vy * vy + 1e-4;
+  const cross = vx * ay - vy * ax;
+  const curvature = cross / Math.pow(speedSq, 1.5);
+  const lateralTurn = Math.max(-1, Math.min(1, vx / (Math.abs(vy) + 140)));
+  const bankRad = Math.max(
+    -0.75,
+    Math.min(0.75, curvature * 190 + lateralTurn * 0.48)
+  );
 
   // Depth perspective:
   // 1) Enters from afar (small 0.52) -> swoops close (up to 1.48) -> loops back into distance (0.48)
@@ -94,18 +122,20 @@ function evaluateFlightPath(progress: number, widthPx: number, heightPx: number)
   const swoopWave = 0.22 * Math.sin(p * Math.PI * 5.0 - 0.5) * entryGrow * exitShrink;
   const depthScale = Math.max(0.45, Math.min(1.52, envelope + swoopWave));
 
-  // Subtle wing banking/foreshortening when turning sharply left/right
-  const lateralRatio = Math.min(1, Math.abs(dx * scaleX) / (Math.abs(dy * scaleY) + 120));
+  // Subtle wing banking/foreshortening for ground shadow
+  const lateralRatio = Math.min(1, Math.abs(vx) / (Math.abs(vy) + 120));
   const wingScaleY = 1 - lateralRatio * 0.22;
 
   // Altitude shadow offset & plane opacity
-  const shadowOffsetY = 8 + (depthScale - 0.45) * 20;
-  const opacity = 0.62 + 0.38 * Math.min(1, entryGrow * 1.2) * (0.45 + 0.55 * exitShrink);
+  const shadowOffsetY = 10 + (depthScale - 0.45) * 24;
+  const opacity = 0.68 + 0.32 * Math.min(1, entryGrow * 1.2) * (0.45 + 0.55 * exitShrink);
 
   return {
     leftPct: (x / 1000) * 100,
     topPct: (y / 2000) * 100,
+    angleRad,
     angleDeg,
+    bankRad,
     depthScale,
     wingScaleY,
     shadowOffsetY,
@@ -117,10 +147,21 @@ export const FlightJourneyTimeline: React.FC<{
   onSelectPhoto: (photo: GraduationPhoto) => void;
 }> = ({ onSelectPhoto }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [boxSize, setBoxSize] = useState({ width: 960, height: 1800 });
-  const [planePose, setPlanePose] = useState(() => evaluateFlightPath(0, 960, 1800));
+  const planeBoxRef = useRef<HTMLDivElement>(null);
+  const shadowBoxRef = useRef<HTMLDivElement>(null);
+  const boxSizeRef = useRef({ width: 960, height: 1800 });
+
+  const initialPose = evaluateFlightPath(0, 960, 1800);
   const [prodTriggered, setProdTriggered] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
+  const lastProgressRef = useRef({ value: 0, time: 0 });
+  const flightStateRef = useRef<FlightControlState>({
+    angleRad: initialPose.angleRad,
+    bankRad: initialPose.bankRad,
+    pitchRad: 0,
+    depthScale: initialPose.depthScale,
+    windBoost: 0,
+  });
 
   const handleDeployProdEasterEgg = () => {
     setProdTriggered(true);
@@ -134,7 +175,7 @@ export const FlightJourneyTimeline: React.FC<{
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setBoxSize({ width: rect.width, height: rect.height });
+        boxSizeRef.current = { width: rect.width, height: rect.height };
       }
     };
     updateSize();
@@ -154,8 +195,40 @@ export const FlightJourneyTimeline: React.FC<{
     restDelta: 0.0008,
   });
 
+  // Direct DOM + ref update on scroll: zero React re-renders at 60fps
   useMotionValueEvent(smoothProgress, "change", (latest) => {
-    setPlanePose(evaluateFlightPath(latest, boxSize.width, boxSize.height));
+    const { width, height } = boxSizeRef.current;
+    const pose = evaluateFlightPath(latest, width, height);
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastProgressRef.current.time) / 1000);
+    const rawVel = (latest - lastProgressRef.current.value) / dt;
+    lastProgressRef.current = { value: latest, time: now };
+
+    // Scrolling down pitches nose into a glide; scrolling back up flares nose upward
+    const clampedVel = Math.max(-1.2, Math.min(1.2, rawVel));
+    const pitchRad = Math.max(-0.42, Math.min(0.42, -clampedVel * 0.45));
+    const extraBank = Math.max(-0.25, Math.min(0.25, clampedVel * 0.18));
+
+    flightStateRef.current = {
+      angleRad: pose.angleRad,
+      bankRad: pose.bankRad + extraBank,
+      pitchRad,
+      depthScale: pose.depthScale,
+      windBoost: Math.min(1.4, Math.abs(clampedVel) * 1.65),
+    };
+
+    if (planeBoxRef.current) {
+      planeBoxRef.current.style.left = `${pose.leftPct}%`;
+      planeBoxRef.current.style.top = `${pose.topPct}%`;
+      planeBoxRef.current.style.opacity = String(pose.opacity);
+    }
+
+    if (shadowBoxRef.current) {
+      shadowBoxRef.current.style.left = `${pose.leftPct}%`;
+      shadowBoxRef.current.style.top = `${pose.topPct}%`;
+      shadowBoxRef.current.style.opacity = String(pose.opacity * 0.16);
+      shadowBoxRef.current.style.transform = `translate(-50%, calc(-50% + ${pose.shadowOffsetY}px)) rotate(${pose.angleDeg}deg) scale(${pose.depthScale * 0.85}, ${pose.depthScale * 0.85 * pose.wingScaleY})`;
+    }
   });
 
   return (
@@ -214,30 +287,46 @@ export const FlightJourneyTimeline: React.FC<{
 
           {/* Ground Shadow under the free-flying paper airplane (behind cards on mobile, foreground lane on md+) */}
           <div
+            ref={shadowBoxRef}
             aria-hidden="true"
             style={{
-              left: `${planePose.leftPct}%`,
-              top: `${planePose.topPct}%`,
-              opacity: planePose.opacity * 0.16,
-              transform: `translate(-50%, calc(-50% + ${planePose.shadowOffsetY}px)) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale * 0.85}, ${planePose.depthScale * 0.85 * planePose.wingScaleY})`,
+              left: `${initialPose.leftPct}%`,
+              top: `${initialPose.topPct}%`,
+              opacity: initialPose.opacity * 0.16,
+              transform: `translate(-50%, calc(-50% + ${initialPose.shadowOffsetY}px)) rotate(${initialPose.angleDeg}deg) scale(${initialPose.depthScale * 0.85}, ${initialPose.depthScale * 0.85 * initialPose.wingScaleY})`,
             }}
             className="hidden md:flex pointer-events-none absolute z-20 w-14 h-14 items-center justify-center blur-[2px] will-change-transform"
           >
             <MiniPaperPlaneSvg className="w-12 h-12" isShadow />
           </div>
 
-          {/* Free-flying Red Paper Airplane (subtle behind cards on mobile so text is never covered; full 3D center lane on md+) */}
+          {/* Free-flying 3D Red Paper Airplane (Three.js with banking, pitch, and gentle wind ribbons) */}
           <div
+            ref={planeBoxRef}
             aria-hidden="true"
             style={{
-              left: `${planePose.leftPct}%`,
-              top: `${planePose.topPct}%`,
-              opacity: planePose.opacity,
-              transform: `translate(-50%, -50%) rotate(${planePose.angleDeg}deg) scale(${planePose.depthScale}, ${planePose.depthScale * planePose.wingScaleY})`,
+              left: `${initialPose.leftPct}%`,
+              top: `${initialPose.topPct}%`,
+              opacity: initialPose.opacity,
+              transform: "translate(-50%, -50%)",
             }}
-            className="pointer-events-none absolute z-0 md:z-30 opacity-35 md:opacity-100 w-12 h-12 md:w-14 md:h-14 flex items-center justify-center will-change-transform"
+            className="pointer-events-none absolute z-0 md:z-30 opacity-45 md:opacity-100 w-32 h-32 md:w-52 md:h-52 flex items-center justify-center will-change-transform"
           >
-            <MiniPaperPlaneSvg className="w-10 h-10 md:w-12 md:h-12 drop-shadow-sm" />
+            <Suspense
+              fallback={
+                <MiniPaperPlaneSvg className="w-10 h-10 md:w-12 md:h-12 drop-shadow-sm" />
+              }
+            >
+              <LazyPaperPlane3DCanvas
+                mode="flight"
+                flightStateRef={flightStateRef}
+                windVariant="light"
+                className="w-full h-full"
+                fallback={
+                  <MiniPaperPlaneSvg className="w-10 h-10 md:w-12 md:h-12 drop-shadow-sm" />
+                }
+              />
+            </Suspense>
           </div>
 
           {/* Milestones List */}

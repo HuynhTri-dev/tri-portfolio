@@ -8,10 +8,15 @@ import React from "react";
 
 interface Props {
   launched?: boolean;
+  hidePlane?: boolean;
   className?: string;
 }
 
-export const PaperPlaneHeroSvg: React.FC<Props> = ({ launched = false, className = "" }) => {
+export const PaperPlaneHeroSvg: React.FC<Props> = ({
+  launched = false,
+  hidePlane = false,
+  className = "",
+}) => {
   return (
     <svg
       viewBox="0 0 280 200"
@@ -66,27 +71,29 @@ export const PaperPlaneHeroSvg: React.FC<Props> = ({ launched = false, className
         />
       </g>
 
-      {/* Giant Red Paper Airplane breaking out of the navy disc */}
-      <g
-        style={{
-          transformOrigin: "170px 90px",
-          transition: "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)",
-          transform: launched
-            ? "translate(38px, -24px) scale(1.18) rotate(-8deg)"
-            : "translate(0px, 0px) scale(1)",
-        }}
-      >
-        <g className={launched ? "" : "anim-float"}>
-          {/* Top wing */}
-          <polygon points="84,114 256,34 152,126" fill="#D93226" />
-          {/* Inner fold shadow */}
-          <polygon points="152,126 256,34 176,146" fill="#A82018" />
-          {/* Under fold highlight */}
-          <polygon points="152,126 176,146 144,149" fill="#FAF4E8" />
-          {/* Lower wing */}
-          <polygon points="176,146 256,34 214,132" fill="#D93226" />
+      {/* Giant Red Paper Airplane breaking out of the navy disc (hidden when Three.js 3D plane is layered on top) */}
+      {!hidePlane && (
+        <g
+          style={{
+            transformOrigin: "170px 90px",
+            transition: "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)",
+            transform: launched
+              ? "translate(38px, -24px) scale(1.18) rotate(-8deg)"
+              : "translate(0px, 0px) scale(1)",
+          }}
+        >
+          <g className={launched ? "" : "anim-float"}>
+            {/* Top wing */}
+            <polygon points="84,114 256,34 152,126" fill="#D93226" />
+            {/* Inner fold shadow */}
+            <polygon points="152,126 256,34 176,146" fill="#A82018" />
+            {/* Under fold highlight */}
+            <polygon points="152,126 176,146 144,149" fill="#FAF4E8" />
+            {/* Lower wing */}
+            <polygon points="176,146 256,34 214,132" fill="#D93226" />
+          </g>
         </g>
-      </g>
+      )}
 
       {/* Subtle Commemorative Stamp Seal (bottom-left) */}
       <g transform="translate(48, 168) rotate(-10)" opacity="0.9">

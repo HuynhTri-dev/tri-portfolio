@@ -139,7 +139,7 @@ export interface GraduationPhoto {
 
 export const HOST_AVATAR: GraduationPhoto = {
   id: "host-avatar",
-  src: "/images/avatar.png",
+  src: "/images/avatar.webp",
   year: "2026",
   caption: "Huỳnh Minh Trí — Captain chuyến bay GRAD-27 (UNI → WORLD)",
   tapeColor: "red",
@@ -150,7 +150,7 @@ export const HOST_AVATAR: GraduationPhoto = {
 export const HERO_FLOATING_PHOTOS: GraduationPhoto[] = [
   {
     id: "hero-cj",
-    src: "/images/cj-group.png",
+    src: "/images/cj-group.webp",
     year: "2025",
     caption: "Thuyết trình & đạt Giải Nhất CJ Group",
     tapeColor: "red",
@@ -159,7 +159,7 @@ export const HERO_FLOATING_PHOTOS: GraduationPhoto[] = [
   },
   {
     id: "hero-olp",
-    src: "/images/olp.png",
+    src: "/images/olp.webp",
     year: "2025",
     caption: "Nhận Giải KK Olympic Tin học 2025",
     tapeColor: "navy",
@@ -168,7 +168,7 @@ export const HERO_FLOATING_PHOTOS: GraduationPhoto[] = [
   },
   {
     id: "hero-omnimer",
-    src: "/projects/omnimerhealth_preview.jpg",
+    src: "/projects/omnimerhealth_preview.webp",
     year: "2026",
     caption: "Đồ án tốt nghiệp OmniMer Health",
     tapeColor: "red",
@@ -189,7 +189,7 @@ export const MILESTONE_PHOTOS: Partial<Record<"2022" | "2023" | "2024" | "2025" 
   },
   "2025": {
     id: "m-2025",
-    src: "/images/cj-group.png",
+    src: "/images/cj-group.webp",
     year: "2025",
     caption: "Giải Nhất CJ Group 2025",
     tapeColor: "red",
@@ -198,7 +198,7 @@ export const MILESTONE_PHOTOS: Partial<Record<"2022" | "2023" | "2024" | "2025" 
   },
   "2026": {
     id: "m-2026",
-    src: "/projects/omnimerhealth_preview.jpg",
+    src: "/projects/omnimerhealth_preview.webp",
     year: "2026",
     caption: "Đồ án tốt nghiệp OmniMer Health",
     tapeColor: "navy",
@@ -210,7 +210,7 @@ export const MILESTONE_PHOTOS: Partial<Record<"2022" | "2023" | "2024" | "2025" 
 export const MEMORY_GALLERY: GraduationPhoto[] = [
   {
     id: "mem-avatar",
-    src: "/images/avatar.png",
+    src: "/images/avatar.webp",
     year: "2026",
     caption: "Cơ trưởng Huỳnh Minh Trí — GRAD-27",
     tapeColor: "red",
@@ -219,7 +219,7 @@ export const MEMORY_GALLERY: GraduationPhoto[] = [
   },
   {
     id: "mem-cj",
-    src: "/images/cj-group.png",
+    src: "/images/cj-group.webp",
     year: "2025",
     caption: "Thuyết trình tại tập đoàn CJ — Giải Nhất",
     tapeColor: "navy",
@@ -228,7 +228,7 @@ export const MEMORY_GALLERY: GraduationPhoto[] = [
   },
   {
     id: "mem-olp",
-    src: "/images/olp.png",
+    src: "/images/olp.webp",
     year: "2025",
     caption: "Team GreenWave nhận giải OLP 2025",
     tapeColor: "red",
@@ -237,7 +237,7 @@ export const MEMORY_GALLERY: GraduationPhoto[] = [
   },
   {
     id: "mem-omnimer",
-    src: "/projects/omnimerhealth_preview.jpg",
+    src: "/projects/omnimerhealth_preview.webp",
     year: "2026",
     caption: "Đồ án tốt nghiệp OmniMer Health",
     tapeColor: "navy",
@@ -246,7 +246,7 @@ export const MEMORY_GALLERY: GraduationPhoto[] = [
   },
   {
     id: "mem-between-us",
-    src: "/projects/between-us/preview.png",
+    src: "/projects/between-us/preview.webp",
     year: "2025–2026",
     caption: "Between Us — build cùng anh em bạn bè",
     tapeColor: "red",

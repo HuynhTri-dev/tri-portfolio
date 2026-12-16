@@ -21,7 +21,11 @@ export const PassengerDepartureBoard: React.FC<Props> = ({ refreshTrigger }) => 
     let active = true;
     const loadWall = async () => {
       try {
-        const res = await fetch("/api/graduation/wall");
+        const url =
+          refreshTrigger > 0
+            ? `/api/graduation/wall?t=${Date.now()}`
+            : "/api/graduation/wall";
+        const res = await fetch(url);
         const data = await res.json();
         if (active && data?.success) {
           setPassengers(data.passengers || []);

@@ -4,7 +4,7 @@
  *              D1 draft persistence, tactile perforated stub tear animation, and paper airplane launch.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowDown, Check, Plane, Scissors } from "lucide-react";
 import {
@@ -15,6 +15,8 @@ import {
 } from "../../data/graduation";
 import { PaperPlaneHeroSvg } from "./illustrations/PaperPlaneHeroSvg";
 import { PolaroidFrame } from "./PolaroidFrame";
+
+const LazyPaperPlane3DCanvas = lazy(() => import("./three/PaperPlane3DCanvas"));
 
 interface Props {
   fullName: string;
@@ -40,6 +42,8 @@ export const BoardingPassHero: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [heroInView, setHeroInView] = useState(true);
+  const heroSectionRef = useRef<HTMLElement>(null);
   const inFlightRef = useRef(false);
 
   useEffect(() => {
@@ -48,6 +52,18 @@ export const BoardingPassHero: React.FC<Props> = ({
     update();
     mq.addEventListener?.("change", update);
     return () => mq.removeEventListener?.("change", update);
+  }, []);
+
+  // Release Hero WebGL context when scrolled well past the hero (saves GPU contexts on iOS Safari / Zalo)
+  useEffect(() => {
+    const el = heroSectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => setHeroInView(entries[0]?.isIntersecting ?? true),
+      { rootMargin: "220px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -89,9 +105,11 @@ export const BoardingPassHero: React.FC<Props> = ({
   };
 
   return (
-    <section className="relative min-h-screen min-h-[100dvh] flex flex-col justify-center px-3.5 sm:px-6 py-5 sm:py-12 overflow-x-clip">
+    <section
+      ref={heroSectionRef}
+      className="relative min-h-screen min-h-[100dvh] flex flex-col justify-center px-3.5 sm:px-6 py-5 sm:py-12 overflow-x-clip"
+    >
       {/* Floating Memory Polaroid Frames around the Boarding Pass (xl+ screens) */}
-      <div className="hidden xl:block pointer-events-none fixed-like-hero-deco" aria-hidden="true" />
       <div className="hidden xl:block absolute top-10 left-6 2xl:left-14 z-10">
         <PolaroidFrame
           photo={HERO_FLOATING_PHOTOS[0]}
@@ -129,11 +147,13 @@ export const BoardingPassHero: React.FC<Props> = ({
 
         {/* Boarding Pass Container (Split into Main Ticket + Tearable Stub) */}
         <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* LEFT: Main Boarding Pass Body */}
+          {/* LEFT: Main Boarding Pass Body (overflow-visible + z-20 on launch so the 3D paper airplane soars right out above the ticket border) */}
           <motion.div
             animate={isTorn ? (isDesktop ? { x: -4, rotate: -0.4 } : { y: -3 }) : { x: 0, y: 0, rotate: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 20 }}
-            className="lg:col-span-8 bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-4 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 shadow-[4px_4px_0px_#14274E] sm:shadow-[6px_6px_0px_#14274E] relative overflow-hidden"
+            className={`lg:col-span-8 ${
+              isTorn ? "z-20" : "z-10"
+            } bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-4 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 shadow-[4px_4px_0px_#14274E] sm:shadow-[6px_6px_0px_#14274E] relative overflow-visible`}
           >
             {/* Top Route Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#14274E]/15">
@@ -194,8 +214,34 @@ export const BoardingPassHero: React.FC<Props> = ({
                 </p>
               </div>
 
-              <div className="sm:col-span-5 max-w-[210px] sm:max-w-none mx-auto w-full">
-                <PaperPlaneHeroSvg launched={isTorn} />
+              <div className="sm:col-span-5 max-w-[210px] sm:max-w-none mx-auto w-full relative aspect-[280/200]">
+                <PaperPlaneHeroSvg launched={isTorn} hidePlane={heroInView} />
+                {heroInView && (
+                  <div className="absolute -inset-10 sm:-inset-14 lg:-inset-20 z-30 pointer-events-none">
+                    <Suspense
+                      fallback={
+                        <div className="w-full h-full p-10 sm:p-14 lg:p-20">
+                          <PaperPlaneHeroSvg launched={isTorn} />
+                        </div>
+                      }
+                    >
+                      <LazyPaperPlane3DCanvas
+                        mode="interactive"
+                        launched={isTorn}
+                        compactLaunch={!isDesktop}
+                        windVariant="hero"
+                        heroScaleFactor={0.68}
+                        hitAreaClassName="absolute inset-10 sm:inset-14 lg:inset-20"
+                        className="w-full h-full"
+                        fallback={
+                          <div className="w-full h-full p-10 sm:p-14 lg:p-20">
+                            <PaperPlaneHeroSvg launched={isTorn} />
+                          </div>
+                        }
+                      />
+                    </Suspense>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -229,7 +275,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                 initial={{ scale: 2.2, opacity: 0, rotate: -20 }}
                 animate={{ scale: 1, opacity: 0.94, rotate: -10 }}
                 transition={{ type: "spring", stiffness: 280, damping: 18 }}
-                className="pointer-events-none absolute top-5 right-5 border-2 border-[#D93226] text-[#D93226] px-3 py-1 rounded-md font-mono-ticket text-xs font-extrabold tracking-widest uppercase bg-[#FAF4E8]/95 inline-flex items-center gap-1.5"
+                className="pointer-events-none absolute top-3 right-3 sm:top-5 sm:right-5 border-2 border-[#D93226] text-[#D93226] px-2 sm:px-3 py-0.5 sm:py-1 rounded-md font-mono-ticket text-[10px] sm:text-xs font-extrabold tracking-widest uppercase bg-[#FAF4E8]/95 inline-flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                 <span>TORN · FLIGHT UNLOCKED</span>
@@ -256,7 +302,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                 : { x: 0, y: 0, rotate: 0 }
             }
             transition={{ type: "spring", stiffness: 170, damping: 16 }}
-            className="lg:col-span-4 mt-1 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-4 sm:p-7 flex flex-col justify-between gap-5 shadow-[4px_4px_0px_#D93226] sm:shadow-[6px_6px_0px_#D93226] relative"
+            className="lg:col-span-4 z-10 mt-1 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-4 sm:p-7 flex flex-col justify-between gap-5 shadow-[4px_4px_0px_#D93226] sm:shadow-[6px_6px_0px_#D93226] relative"
           >
             {/* Ticket punch-hole notches & scissor tear cue on desktop */}
             <span
