@@ -244,13 +244,4 @@ export const MEMORY_GALLERY: GraduationPhoto[] = [
     tiltDeg: 4,
     fit: "cover",
   },
-  {
-    id: "mem-between-us",
-    src: "/projects/between-us/preview.webp",
-    year: "2025–2026",
-    caption: "Between Us — build cùng anh em bạn bè",
-    tapeColor: "red",
-    tiltDeg: -2,
-    fit: "cover",
-  },
 ];

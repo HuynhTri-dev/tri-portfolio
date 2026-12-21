@@ -107,34 +107,8 @@ export const BoardingPassHero: React.FC<Props> = ({
   return (
     <section
       ref={heroSectionRef}
-      className="relative min-h-screen min-h-[100dvh] flex flex-col justify-center px-3.5 sm:px-6 py-5 sm:py-12 overflow-x-clip"
+      className="relative min-h-screen min-h-[100dvh] flex flex-col justify-center px-3.5 sm:px-6 py-8 sm:py-16 overflow-x-clip"
     >
-      {/* Floating Memory Polaroid Frames around the Boarding Pass (xl+ screens) */}
-      <div className="hidden xl:block absolute top-10 left-6 2xl:left-14 z-10">
-        <PolaroidFrame
-          photo={HERO_FLOATING_PHOTOS[0]}
-          onSelect={onSelectPhoto}
-          size="sm"
-          floatDelay="0s"
-        />
-      </div>
-      <div className="hidden xl:block absolute bottom-12 left-8 2xl:left-16 z-10">
-        <PolaroidFrame
-          photo={HERO_FLOATING_PHOTOS[1]}
-          onSelect={onSelectPhoto}
-          size="sm"
-          floatDelay="1.1s"
-        />
-      </div>
-      <div className="hidden xl:block absolute top-14 right-6 2xl:right-14 z-10">
-        <PolaroidFrame
-          photo={HERO_FLOATING_PHOTOS[2]}
-          onSelect={onSelectPhoto}
-          size="sm"
-          floatDelay="0.6s"
-        />
-      </div>
-
       <div className="max-w-5xl w-full mx-auto space-y-6 relative z-20">
         {/* Top subtle editorial header */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono-ticket uppercase tracking-widest text-[#14274E]/70">
@@ -142,17 +116,27 @@ export const BoardingPassHero: React.FC<Props> = ({
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D93226]" />
             <span>THƯ MỜI LỄ TỐT NGHIỆP · {GRADUATION_EVENT.hostName}</span>
           </div>
-          <span>FLIGHT {GRADUATION_EVENT.flightNo} · HUTECH</span>
+          <span className="xl:mr-24">FLIGHT {GRADUATION_EVENT.flightNo} · HUTECH</span>
         </div>
 
         {/* Boarding Pass Container (Split into Main Ticket + Tearable Stub) */}
         <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* LEFT: Main Boarding Pass Body (overflow-visible + z-20 on launch so the 3D paper airplane soars right out above the ticket border) */}
+          {/* Single CJ Group presentation Polaroid floating lightly above & on top of upper-right corner (xl+ screens) */}
+          <div className="hidden xl:block absolute -top-16 -right-32 2xl:-right-36 z-30 transition-all">
+            <PolaroidFrame
+              photo={HERO_FLOATING_PHOTOS[0]}
+              onSelect={onSelectPhoto}
+              size="sm"
+              floatDelay="0s"
+            />
+          </div>
+
+          {/* LEFT: Main Boarding Pass Body (overflow-visible + z-30 on launch so the 3D paper airplane soars cleanly above the ticket & stub) */}
           <motion.div
             animate={isTorn ? (isDesktop ? { x: -4, rotate: -0.4 } : { y: -3 }) : { x: 0, y: 0, rotate: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 20 }}
             className={`lg:col-span-8 ${
-              isTorn ? "z-20" : "z-10"
+              isTorn ? "z-30" : "z-20"
             } bg-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-r-none p-4 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 shadow-[4px_4px_0px_#14274E] sm:shadow-[6px_6px_0px_#14274E] relative overflow-visible`}
           >
             {/* Top Route Bar */}
@@ -217,10 +201,10 @@ export const BoardingPassHero: React.FC<Props> = ({
               <div className="sm:col-span-5 max-w-[210px] sm:max-w-none mx-auto w-full relative aspect-[280/200]">
                 <PaperPlaneHeroSvg launched={isTorn} hidePlane={heroInView} />
                 {heroInView && (
-                  <div className="absolute -inset-10 sm:-inset-14 lg:-inset-20 z-30 pointer-events-none">
+                  <div className="absolute -inset-12 sm:-inset-20 lg:-inset-28 z-30 pointer-events-none">
                     <Suspense
                       fallback={
-                        <div className="w-full h-full p-10 sm:p-14 lg:p-20">
+                        <div className="w-full h-full p-12 sm:p-20 lg:p-28">
                           <PaperPlaneHeroSvg launched={isTorn} />
                         </div>
                       }
@@ -230,11 +214,11 @@ export const BoardingPassHero: React.FC<Props> = ({
                         launched={isTorn}
                         compactLaunch={!isDesktop}
                         windVariant="hero"
-                        heroScaleFactor={0.68}
-                        hitAreaClassName="absolute inset-10 sm:inset-14 lg:inset-20"
+                        heroScaleFactor={0.62}
+                        hitAreaClassName="absolute inset-12 sm:inset-20 lg:inset-28"
                         className="w-full h-full"
                         fallback={
-                          <div className="w-full h-full p-10 sm:p-14 lg:p-20">
+                          <div className="w-full h-full p-12 sm:p-20 lg:p-28">
                             <PaperPlaneHeroSvg launched={isTorn} />
                           </div>
                         }
@@ -302,7 +286,7 @@ export const BoardingPassHero: React.FC<Props> = ({
                 : { x: 0, y: 0, rotate: 0 }
             }
             transition={{ type: "spring", stiffness: 170, damping: 16 }}
-            className="lg:col-span-4 z-10 mt-1 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-4 sm:p-7 flex flex-col justify-between gap-5 shadow-[4px_4px_0px_#D93226] sm:shadow-[6px_6px_0px_#D93226] relative"
+            className="lg:col-span-4 z-20 mt-1 lg:mt-0 bg-[#14274E] text-[#FAF4E8] border-2 border-[#14274E] rounded-2xl lg:rounded-l-none lg:border-l-2 lg:border-l-dashed lg:border-l-[#FAF4E8]/55 p-4 sm:p-7 flex flex-col justify-between gap-5 shadow-[4px_4px_0px_#D93226] sm:shadow-[6px_6px_0px_#D93226] relative"
           >
             {/* Ticket punch-hole notches & scissor tear cue on desktop */}
             <span

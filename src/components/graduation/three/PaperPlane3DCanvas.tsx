@@ -237,13 +237,13 @@ export const PaperPlane3DCanvas: React.FC<Props> = ({
         const basePitch = -0.24;
         const baseRoll = -0.34;
 
-        const launchDx = compactLaunchRef.current ? 0.34 : 0.85;
-        const launchDy = compactLaunchRef.current ? 0.24 : 0.42;
+        const launchDx = compactLaunchRef.current ? 0.24 : 0.52;
+        const launchDy = compactLaunchRef.current ? 0.28 : 0.48;
 
         headingGroup.position.set(
-          0.22 + ptr.currX * 0.28 + launchProgress * launchDx,
-          0.08 + ptr.currY * 0.22 + windBobY + launchProgress * launchDy,
-          launchProgress * 0.4
+          0.16 + ptr.currX * 0.24 + launchProgress * launchDx,
+          0.08 + ptr.currY * 0.2 + windBobY + launchProgress * launchDy,
+          launchProgress * 0.35
         );
         headingGroup.quaternion.identity();
 

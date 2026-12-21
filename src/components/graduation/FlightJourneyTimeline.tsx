@@ -344,18 +344,16 @@ export const FlightJourneyTimeline: React.FC<{
                 >
                   {/* Illustration Column + Cleanly Tucked Polaroid */}
                   <div
-                    className={`md:col-span-5 relative ${
-                      isEven ? "md:order-1" : "md:order-3"
-                    }`}
+                    className={`md:col-span-5 relative ${isEven ? "md:order-1" : "md:order-3"
+                      }`}
                   >
                     <div className="bg-[#FAF4E8]/95 border-2 border-[#14274E]/15 rounded-2xl p-4 sm:p-5">
                       <MilestoneIllustration year={item.illustrationKey} />
                     </div>
                     {MILESTONE_PHOTOS[item.illustrationKey] && (
                       <div
-                        className={`hidden md:block absolute -bottom-10 z-20 ${
-                          isEven ? "-left-8" : "-right-8"
-                        }`}
+                        className={`hidden md:block absolute -bottom-10 z-20 ${isEven ? "-left-8" : "-right-8"
+                          }`}
                       >
                         <PolaroidFrame
                           photo={MILESTONE_PHOTOS[item.illustrationKey]!}
@@ -376,9 +374,8 @@ export const FlightJourneyTimeline: React.FC<{
 
                   {/* Story Card Column */}
                   <div
-                    className={`md:col-span-5 ${
-                      isEven ? "md:order-3" : "md:order-1"
-                    }`}
+                    className={`md:col-span-5 ${isEven ? "md:order-3" : "md:order-1"
+                      }`}
                   >
                     <div className="bg-[#FAF4E8]/95 border-2 border-[#14274E] rounded-2xl p-5 sm:p-6 shadow-[4px_4px_0px_#14274E] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 font-mono-ticket text-[11px] uppercase tracking-wider">
@@ -433,9 +430,8 @@ export const FlightJourneyTimeline: React.FC<{
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.55 }}
-          className={`mt-16 sm:mt-24 bg-[#14274E] text-[#FAF4E8] rounded-3xl p-6 sm:p-10 shadow-[6px_6px_0px_#D93226] relative overflow-hidden ${
-            isShaking ? "anim-prod-shake" : ""
-          }`}
+          className={`mt-16 sm:mt-24 bg-[#14274E] text-[#FAF4E8] rounded-3xl p-6 sm:p-10 shadow-[6px_6px_0px_#D93226] relative overflow-hidden ${isShaking ? "anim-prod-shake" : ""
+            }`}
         >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-5">
@@ -486,7 +482,7 @@ export const FlightJourneyTimeline: React.FC<{
           <div className="text-center space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFE6D5] text-[#D93226] font-mono-ticket text-xs font-bold uppercase tracking-widest">
               <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>KÝ ỨC 4 NĂM · BẤM ĐỂ XEM LỚN</span>
+              <span>KÝ ỨC 4 NĂM</span>
             </div>
             <h3 className="text-2xl sm:text-3xl font-black text-[#14274E]">
               Những khung hình kỷ niệm
