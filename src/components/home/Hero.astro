@@ -45,7 +45,12 @@ import { profileLinks } from "../../data/portfolio";
       Backend & Realtime AI Engineer building low-latency Voicebots, distributed event pipelines, and production-grade software.
     </p>
     <div class="hero-actions flex flex-wrap gap-3">
-      <a class="button button-primary" href="#projects">
+      <button type="button" class="button button-primary button-forest" data-forest-enter>
+        <span data-en="Enter the Forest" data-vi="Bước vào rừng">Enter the Forest</span>
+        <span aria-hidden="true"><i class="fa-solid fa-tree"></i></span>
+      </button>
+      <!-- Takes the primary spot when the browser cannot run the 3D forest -->
+      <a class="button button-primary button-fallback" href="#projects">
         <span data-en="View projects" data-vi="Xem dự án">View projects</span>
         <span aria-hidden="true"><i class="fa-solid fa-arrow-down"></i></span>
       </a>
@@ -57,10 +62,6 @@ import { profileLinks } from "../../data/portfolio";
         <span data-en="Download CV" data-vi="Tải CV">Download CV</span>
         <span aria-hidden="true"><i class="fa-solid fa-download"></i></span>
       </a>
-      <button type="button" class="button button-forest" data-forest-enter>
-        <span data-en="Enter the forest" data-vi="Bước vào rừng">Enter the forest</span>
-        <span aria-hidden="true"><i class="fa-solid fa-tree"></i></span>
-      </button>
     </div>
   </div>
 
@@ -127,11 +128,10 @@ import { profileLinks } from "../../data/portfolio";
   .hero {
     position: relative;
     display: grid;
-    min-height: 720px;
     grid-template-columns: 1fr 0.84fr 0.9fr;
     align-items: center;
     gap: 42px;
-    padding-top: 105px;
+    padding-top: 48px;
     padding-bottom: 64px;
   }
 
@@ -279,23 +279,16 @@ import { profileLinks } from "../../data/portfolio";
   /* Space is reserved from the start; the script reveals it once WebGL is confirmed */
   .button-forest {
     visibility: hidden;
-    border-color: rgb(127 240 186 / 55%);
-    background: rgb(16 40 30 / 72%);
-    color: var(--brand-soft);
     cursor: pointer;
   }
 
-  .button-forest[hidden] {
+  .button-forest[hidden],
+  .button-forest:not([hidden]) + .button-fallback {
     display: none;
   }
 
   :global(html.forest-ready) .button-forest {
     visibility: visible;
-  }
-
-  .button-forest:hover {
-    border-color: var(--brand-soft);
-    background: rgb(24 66 48 / 88%);
   }
 
   .button-forest[aria-busy="true"] {
@@ -569,6 +562,25 @@ import { profileLinks } from "../../data/portfolio";
     border-top: 0;
   }
 
+  /* Desktop: fill the screen below the 90px header and centre the three columns in it */
+  @media (min-width: 1121px) {
+    .hero {
+      min-height: max(560px, calc(100svh - 90px));
+      padding-top: 30px;
+      padding-bottom: 58px;
+    }
+
+    /* The index is the tallest column, so it tightens on short laptop screens */
+    .hero-index h2 {
+      margin-bottom: clamp(14px, 2.6svh, 30px);
+      font-size: clamp(1.9rem, min(3.1vw, 5.2svh), 3rem);
+    }
+
+    .index-list a {
+      min-height: clamp(40px, 5.6svh, 52px);
+    }
+  }
+
   @media (max-width: 1120px) {
     .hero {
       grid-template-columns: 1fr 0.9fr;
@@ -720,9 +732,6 @@ import { profileLinks } from "../../data/portfolio";
     .hero-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-    }
-    .button-forest {
-      grid-column: 1 / -1;
     }
     .button {
       gap: 10px;
