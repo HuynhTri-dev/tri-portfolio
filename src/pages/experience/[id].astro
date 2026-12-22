@@ -5,6 +5,7 @@
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { experiences } from "../../data/portfolio";
+import { optimizedImage } from "../../lib/utils/image";
 
 export function getStaticPaths() {
   return experiences.map((exp) => ({
@@ -88,7 +89,7 @@ const modelLabels = {
         <div class="org-brand">
           <div class="org-logo-frame">
             <img
-              src={experience.logo}
+              src={optimizedImage(experience.logo)}
               alt={experience.orgName}
               class="org-logo-img"
               width="68"
@@ -177,7 +178,7 @@ const modelLabels = {
           {experience.clientPartners.map((client) => (
             <div class="client-partner-card" title={client.name}>
               <div class="client-logo-wrapper">
-                <img src={client.logo} alt={`${client.name} logo`} class="client-logo-img" loading="lazy" />
+                <img src={optimizedImage(client.logo)} alt={`${client.name} logo`} class="client-logo-img" loading="lazy" />
               </div>
               <div class="client-partner-meta">
                 <strong class="client-partner-name">{client.name}</strong>
@@ -263,7 +264,7 @@ const modelLabels = {
                 <div class="engagement-identity-row">
                   {proj.clientLogo && (
                     <div class="client-brand-badge" title={proj.clientName || "Enterprise Client"}>
-                      <img src={proj.clientLogo} alt={proj.clientName || "Client logo"} class="client-badge-img" loading="lazy" />
+                      <img src={optimizedImage(proj.clientLogo)} alt={proj.clientName || "Client logo"} class="client-badge-img" loading="lazy" />
                     </div>
                   )}
                   <div class="engagement-title-group">

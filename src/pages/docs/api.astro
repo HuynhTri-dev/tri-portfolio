@@ -1268,8 +1268,12 @@ When encountering architectural decisions or bugs with Kafka, D1, Fastify:
   .tester-status.error { background: rgb(239 68 68 / 20%); color: #f87171; }
 
   .tester-url {
+    min-width: 0;
     margin-left: auto;
+    overflow: hidden;
     color: var(--brand-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tester-output-wrapper {

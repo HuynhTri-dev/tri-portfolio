@@ -4,6 +4,7 @@
  * @description Case study dossier layout with hero identity, sticky document index, MDX code styling, KaTeX formula blocks, and Mermaid diagrams.
  */
 import type { CollectionEntry } from "astro:content";
+import { optimizedImage } from "../../lib/utils/image";
 import "katex/dist/katex.min.css";
 
 interface Props {
@@ -32,7 +33,7 @@ const baseHeadingDepth = documentHeadings.length
       <span class="project-id">{project.projectId}</span>
       <span class="project-emblem">
         {project.icon ? (
-          <img src={project.icon} alt={project.title} class="project-icon-img" />
+          <img src={optimizedImage(project.icon)} alt={project.title} class="project-icon-img" />
         ) : (
           project.projectId.slice(-2)
         )}
@@ -67,7 +68,7 @@ const baseHeadingDepth = documentHeadings.length
 
   {project.image && (
     <div class="dossier-hero-media panel">
-      <img src={project.image} alt={project.title} class="hero-media-img" />
+      <img src={optimizedImage(project.image)} alt={project.title} class="hero-media-img" fetchpriority="high" decoding="async" />
       <div class="hero-media-overlay"></div>
     </div>
   )}
@@ -577,7 +578,7 @@ const baseHeadingDepth = documentHeadings.length
     .project-identity { flex-direction: row; align-items: center; flex-wrap: wrap; }
     .project-emblem { width: 82px; height: 82px; }
     .project-meta { grid-column: auto; grid-template-columns: 1fr; }
-    .dossier-body { grid-template-columns: 1fr; }
+    .dossier-body { grid-template-columns: minmax(0, 1fr); }
     .dossier-index { position: static; max-height: none; overflow: visible; }
     .mdx-content :global(pre.astro-code) { margin-inline: -4px; padding-inline: 16px !important; }
     .mdx-content :global(.katex-display) {

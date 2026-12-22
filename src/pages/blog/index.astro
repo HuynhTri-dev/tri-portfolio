@@ -5,6 +5,7 @@
  */
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { optimizedImage } from "../../lib/utils/image";
 import ContactSection from "../../components/home/ContactSection.astro";
 import SkillTreeMatrix, { type KbIndexSummaryItem } from "../../components/islands/SkillTreeMatrix";
 import { KnowledgeService } from "../../lib/services/knowledge.service";
@@ -114,10 +115,10 @@ const formatDate = (date: Date | string) => {
           <article class="post-card panel">
             <a class="post-media" href={`/blog/${post.id}`} aria-label={post.data.title}>
               <img
-                src={post.data.thumbnail}
+                src={optimizedImage(post.data.thumbnail)}
                 alt={post.data.thumbnailAlt}
                 loading="lazy"
-                onerror="this.onerror=null; this.src='/images/blog/default.png';"
+                onerror="this.onerror=null; this.src='/images/blog/default.webp';"
               />
               <div class="post-media-overlay"></div>
               <time datetime={post.data.pubDate.toISOString()} class="post-time-badge">

@@ -5,6 +5,7 @@
  */
 import SectionHeading from "../ui/SectionHeading.astro";
 import { achievements } from "../../data/portfolio";
+import { optimizedImage } from "../../lib/utils/image";
 
 const achievementImages = [
   {
@@ -41,7 +42,7 @@ const achievementImages = [
             {image ? (
               <>
                 <img
-                  src={image.src}
+                  src={optimizedImage(image.src)}
                   alt={image.alt}
                   width={image.width}
                   height={image.height}

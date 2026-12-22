@@ -6,6 +6,7 @@
  *              with real project photography and clickable destinations.
  */
 import SectionHeading from "../ui/SectionHeading.astro";
+import { optimizedImage } from "../../lib/utils/image";
 
 const visualStories = [
   {
@@ -60,7 +61,7 @@ const visualStories = [
     {visualStories.map((story) => (
       <article class="beyond-card panel">
         <div class="beyond-media">
-          <img src={story.image} alt={story.imageAlt} loading="lazy" />
+          <img src={optimizedImage(story.image)} alt={story.imageAlt} loading="lazy" />
           <div class="beyond-media-scrim" aria-hidden="true" />
           <span class="beyond-kicker">{story.label}</span>
         </div>

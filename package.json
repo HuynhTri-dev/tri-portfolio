@@ -12,7 +12,9 @@
     "deploy": "npm run build && wrangler deploy",
     "kb:sync": "tsx scripts/sync-kb.ts",
     "grad:invites": "tsx scripts/generate-graduation-invites.ts",
-    "grad:auto-send": "tsx scripts/auto-send-graduation.ts"
+    "grad:auto-send": "tsx scripts/auto-send-graduation.ts",
+    "img:optimize": "tsx scripts/optimize-images.ts",
+    "forest:poster": "tsx scripts/capture-forest-poster.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.4",

@@ -1,5 +1,37 @@
+# Cloudflare Workers Static Assets cache policy.
+# HTML keeps the platform default (revalidate with ETag) so deploys show up immediately.
+
+# Content-hashed bundles emitted by Astro/Vite never change under the same URL.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Media is not fingerprinted: cache for 30 days, then revalidate in the background.
 /images/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
 
 /projects/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/cj_crop/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/finance_analysis/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/omnimer_health/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/favicon.ico
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/logo.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/og.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/Huynh-Minh-Tri-Software-Engineer-CV.pdf
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

@@ -5,6 +5,7 @@
  */
 import SectionHeading from "../ui/SectionHeading.astro";
 import { experiences } from "../../data/portfolio";
+import { optimizedImage } from "../../lib/utils/image";
 
 const getScopeLabel = (item: (typeof experiences)[0]) => {
   if (item.model === "outsource") {
@@ -60,7 +61,7 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
               <div class="card-top">
                 <div class="org-brand-wrap">
                   <div class="company-logo-frame">
-                    <img src={item.logo} alt={item.orgName} class="company-logo-img" width="36" height="36" loading="lazy" />
+                    <img src={optimizedImage(item.logo)} alt={item.orgName} class="company-logo-img" width="36" height="36" loading="lazy" />
                   </div>
                   <div class="org-info">
                     <h3 class="org-title">
@@ -94,7 +95,7 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
                     <div class="client-mini-avatars" title="Enterprise Banking · Telematics · Fintech · Consumer Electronics CRM">
                       {item.clientPartners.slice(0, 4).map((c) => (
                         <div class="client-mini-icon" title={c.name}>
-                          <img src={c.logo} alt={c.name} loading="lazy" />
+                          <img src={optimizedImage(c.logo)} alt={c.name} loading="lazy" />
                         </div>
                       ))}
                       {item.clientPartners.length > 4 && (
@@ -140,6 +141,7 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
 
   .experience-card {
     position: relative;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -500,7 +502,7 @@ const getScopeLabel = (item: (typeof experiences)[0]) => {
 
   @media (max-width: 980px) {
     .experience-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

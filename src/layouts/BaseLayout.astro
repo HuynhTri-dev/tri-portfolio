@@ -8,7 +8,6 @@ import Footer from "../components/layout/Footer.astro";
 import CyberForestHud from "../components/layout/CyberForestHud.astro";
 import SystemDepthBackground from "../components/home/SystemDepthBackground.astro";
 import "../styles/global.css";
-import "katex/dist/katex.min.css";
 
 interface Props {
   title?: string;
@@ -29,6 +28,7 @@ const {
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const FONT_AWESOME_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css";
 const socialImageURL = new URL(image, Astro.site);
 ---
 
@@ -54,17 +54,25 @@ const socialImageURL = new URL(image, Astro.site);
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    <!-- Icon font is decorative: load it without blocking first paint -->
     <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      rel="preload"
+      as="style"
+      href={FONT_AWESOME_CSS}
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link rel="stylesheet" href={FONT_AWESOME_CSS} crossorigin="anonymous" referrerpolicy="no-referrer" />
+    </noscript>
     <title>{title}</title>
     {jsonld && (
       <script
@@ -98,25 +106,10 @@ const socialImageURL = new URL(image, Astro.site);
         <span class="haze haze-left"></span>
         <span class="haze haze-right"></span>
       </div>
-
-      {isHome && (
-        <>
-          <div class="far-forest-layer">
-            <span class="far-canopy far-canopy-left"></span>
-            <span class="far-canopy far-canopy-right"></span>
-          </div>
-
-          <div class="forest-tech-layer">
-            <span class="scan-ring scan-ring-left"></span>
-            <span class="signal-path signal-path-left"></span>
-            <span class="signal-path signal-path-right"></span>
-          </div>
-        </>
-      )}
     </div>
 
     {isHome && <SystemDepthBackground isHome={isHome} />}
-    <CyberForestHud isHome={isHome} />
+    <CyberForestHud />
 
     <Header isHome={isHome} />
     <main id="main-content">

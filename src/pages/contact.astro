@@ -75,7 +75,7 @@ const expertisePills = [
     <!-- Visual Profile & Quick Connect Header -->
     <div class="contact-profile-card panel">
       <div class="profile-avatar-wrap">
-        <img src="/images/avatar.png" alt="Huynh Minh Tri" class="profile-avatar" />
+        <img src="/images/avatar.webp" alt="Huynh Minh Tri" class="profile-avatar" />
         <span class="status-beacon" title="Available for opportunities"></span>
       </div>
 
@@ -368,6 +368,7 @@ const expertisePills = [
   }
 
   .channel-card {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -496,7 +497,7 @@ const expertisePills = [
     }
 
     .channels-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

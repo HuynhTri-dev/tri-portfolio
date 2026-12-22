@@ -6,6 +6,7 @@
 import { getCollection, render } from "astro:content";
 import { renderMarkdown } from "../../lib/services/markdown.service";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { optimizedImage } from "../../lib/utils/image";
 import ArticleConsultingCta from "../../components/blog/ArticleConsultingCta.astro";
 import { KnowledgeService, type ProblemRecord } from "../../lib/services/knowledge.service";
 import "katex/dist/katex.min.css";
@@ -206,9 +207,11 @@ if (attachedProblems.length > 0) {
     {thumbnail && (
       <figure class="article-cover">
         <img 
-          src={thumbnail} 
-          alt={thumbnailAlt} 
-          onerror="this.onerror=null; this.src='/images/blog/default.png';" 
+          src={optimizedImage(thumbnail)}
+          alt={thumbnailAlt}
+          fetchpriority="high"
+          decoding="async"
+          onerror="this.onerror=null; this.src='/images/blog/default.webp';" 
         />
       </figure>
     )}
@@ -827,8 +830,9 @@ if (attachedProblems.length > 0) {
 
   .problem-item-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px 10px;
     margin-bottom: 12px;
   }
 
@@ -840,6 +844,8 @@ if (attachedProblems.length > 0) {
   }
 
   .error-code-badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 2px 8px;
     border-radius: 4px;
     background: rgb(239 68 68 / 15%);

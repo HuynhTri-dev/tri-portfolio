@@ -1,934 +1,639 @@
 ---
 /**
  * @name SystemDepthBackground.astro
- * @description Interactive 3D WebGL Knowledge Forest (The Cyber-Arboretum) featuring
- *              procedural synaptic trees with circuit traces, a contour-highlighted LiDAR
- *              wireframe terrain with scroll ground-resonance ripples, proximity-activated
- *              monolith beacons, capability-reactive biome color shifting, and cursor-repelled data spores.
+ * @description Walkable 3D primeval forest behind the homepage: poster image, WebGL canvas
+ *              and the walking HUD. The scene itself lives in `src/lib/forest/`.
  */
+import { profileLinks } from "../../data/portfolio";
+import { MOAT_RADIUS, PLAZA_RADIUS, createForestLayout, riverX } from "../../lib/forest/layout";
 
 interface Props {
   isHome?: boolean;
 }
 
 const { isHome = true } = Astro.props;
+
+// The mini-map is drawn at build time from the same layout the 3D scene uses.
+const layout = createForestLayout();
+const round = (value: number) => Math.round(value * 10) / 10;
+const line = (points: { x: number; z: number }[]) =>
+  points.map(({ x, z }, index) => `${index ? "L" : "M"}${round(x)} ${round(z)}`).join("");
+const riverArm = (from: number, to: number) =>
+  line(Array.from({ length: 20 }, (_, i) => {
+    const z = from + ((to - from) * i) / 19;
+    return { x: riverX(z), z };
+  }));
+const mapRiver = riverArm(86, MOAT_RADIUS) + riverArm(-MOAT_RADIUS, -86);
+const mapPaths = layout.paths.map(line).join("");
+const mapTrees = layout.trees.flat().map(({ x, z, scale }) => ({ x: round(x), z: round(z), r: round(scale * 4.4) }));
 ---
 
 <div
   class:list={["system-depth-container", { "is-subpage": !isHome }]}
   aria-hidden="true"
 >
+  <picture>
+    <source media="(max-aspect-ratio: 1/1)" srcset="/images/forest/forest-portrait.webp" />
+    <img
+      class="forest-poster"
+      src="/images/forest/forest-landscape.webp"
+      alt=""
+      width="1600"
+      height="900"
+      decoding="async"
+      fetchpriority="low"
+    />
+  </picture>
   <canvas id="system-depth-canvas"></canvas>
   <div class="system-depth-overlay"></div>
 </div>
 
+<div class="forest-hud" id="forest-hud" role="region" aria-labelledby="forest-hud-title" hidden>
+  <div class="forest-look" data-forest-look></div>
+
+  <h2 class="forest-sr" id="forest-hud-title" data-en="Walking in the forest" data-vi="Đang đi trong rừng">Walking in the forest</h2>
+
+  <svg class="forest-map" viewBox="-58 -86 116 172" aria-hidden="true">
+    <rect x="-58" y="-86" width="116" height="172" rx="7" class="map-ground" />
+    {mapTrees.map(({ x, z, r }) => <circle cx={x} cy={z} r={r} class="map-tree" />)}
+    <path d={mapRiver} class="map-river" />
+    <circle r={MOAT_RADIUS} class="map-river" />
+    <path d={mapPaths} class="map-path" />
+    <circle r={PLAZA_RADIUS} class="map-plaza" />
+    {layout.stations.map(({ x, z }, index) => (
+      <g transform={`translate(${x} ${z})`} class="map-station" data-map-station={index}>
+        <circle r="6" />
+        <text y="2.6">{index + 1}</text>
+      </g>
+    ))}
+    <path d="M0 -6.5L4.4 5L0 2.6L-4.4 5Z" class="map-visitor" data-map-visitor />
+  </svg>
+
+  <button type="button" class="forest-exit" data-forest-exit>
+    <span data-en="Leave forest" data-vi="Rời khu rừng">Leave forest</span>
+    <kbd aria-hidden="true">Esc</kbd>
+  </button>
+
+  <div class="forest-stations" aria-live="polite">
+    {profileLinks.map((item) => (
+      <a href={item.href} class="forest-station" data-forest-station hidden>
+        <span class="forest-station-number" aria-hidden="true">{item.number}</span>
+        <span class="forest-station-name" data-en={item.en} data-vi={item.vi}>{item.en}</span>
+        <span class="forest-station-open" data-en="Open" data-vi="Mở">Open</span>
+        <kbd aria-hidden="true">E</kbd>
+      </a>
+    ))}
+  </div>
+
+  <p class="forest-hint" data-forest-hint>
+    <span class="hint-mouse" data-en="WASD to walk · Shift to run · drag to look around" data-vi="WASD để đi · Shift để chạy · kéo chuột để nhìn quanh">WASD to walk · Shift to run · drag to look around</span>
+    <span class="hint-touch" data-en="Left stick to walk · drag anywhere to look" data-vi="Cần trái để đi · kéo màn hình để nhìn quanh">Left stick to walk · drag anywhere to look</span>
+  </p>
+
+  <div class="forest-stick" data-forest-stick aria-hidden="true"><span data-forest-knob></span></div>
+</div>
+
 <script>
-  /**
-   * @name systemDepthEngine
-   * @description Initializes and orchestrates the Three.js Cyber-Arboretum WebGL scene.
-   *              Manages terrain ground-resonance waves, breathing synaptic foliage,
-   *              beacon proximity lighting, capability hue transitions, and spore physics.
-   */
-
-  interface TreeConfig {
-    x: number;
-    y: number;
-    z: number;
-    scale: number;
-    type: "pine" | "crystal" | "ancient";
-    hueShift?: number;
-  }
-
-  interface SporeState {
-    bx: number;
-    by: number;
-    bz: number;
-    phase: number;
-    speed: number;
-  }
-
-  const CAPABILITY_PALETTES: Record<string, { core: number; accent: number }> = {
-    BE: { core: 0x22d68a, accent: 0xe0a36b },
-    AI: { core: 0xe0a36b, accent: 0x7ff0ba },
-    DT: { core: 0xc47e49, accent: 0x22d68a },
-    DV: { core: 0xf2c594, accent: 0x22d68a },
-    UI: { core: 0x7ff0ba, accent: 0xe0a36b },
-  };
-
-  /**
-   * Initializes the Three.js WebGL scene asynchronously after dynamic import.
-   * @returns Cleanup callback function to teardown event listeners and GPU buffers.
-   */
-  async function initSystemDepth(): Promise<() => void> {
-    const canvas = document.getElementById(
-      "system-depth-canvas",
-    ) as HTMLCanvasElement | null;
-    if (!canvas) return () => {};
-
-    const container = canvas.parentElement;
-    if (!container) return () => {};
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    const THREE = await import("three");
-
-    // --- Scene & Atmospheric Bioluminescent Fog ---
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0c110d, 0.019);
-
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
-
-    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 145);
-    camera.position.set(0, 2.3, 14.2);
-
-    const isMobile = window.innerWidth < 768;
-    const maxPixelRatio = isMobile ? 1.0 : 1.35;
-
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: !isMobile,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, maxPixelRatio),
-    );
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
-
-    // --- Dynamic Lighting Setup ---
-    const ambientLight = new THREE.AmbientLight(0x7ea995, 0.88);
-    scene.add(ambientLight);
-
-    const keyLight = new THREE.DirectionalLight(0xbde8d5, 1.28);
-    keyLight.position.set(8, 14, 10);
-    scene.add(keyLight);
-
-    const cyanPointLight = new THREE.PointLight(0xe0a36b, 20, 36);
-    cyanPointLight.position.set(-7, 3.5, 2);
-    scene.add(cyanPointLight);
-
-    const emeraldPointLight = new THREE.PointLight(0x22d68a, 22, 36);
-    emeraldPointLight.position.set(7, 3, -12);
-    scene.add(emeraldPointLight);
-
-    const movingCoreLight = new THREE.PointLight(0x22d68a, 16, 30);
-    movingCoreLight.position.set(0, 1.2, -16);
-    scene.add(movingCoreLight);
-
-    // Dedicated beacon spotlight that intensifies near active biome monoliths
-    const beaconSpotLight = new THREE.PointLight(0x7ff0ba, 6, 20);
-    beaconSpotLight.position.set(-5.2, 2.2, 6);
-    scene.add(beaconSpotLight);
-
-    const targetCoreColor = new THREE.Color(0x22d68a);
-    const targetAccentColor = new THREE.Color(0xe0a36b);
-
-    const worldGroup = new THREE.Group();
-    scene.add(worldGroup);
-
-    // =========================================================================
-    // 1. TOPOLOGICAL LIDAR WIREFRAME TERRAIN WITH CONTOUR HIGHLIGHTS
-    // =========================================================================
-    const terrainWidth = 86;
-    const terrainDepth = 104;
-    const segX = isMobile ? 24 : 48;
-    const segZ = isMobile ? 28 : 52;
-
-    const terrainGeo = new THREE.PlaneGeometry(
-      terrainWidth,
-      terrainDepth,
-      segX,
-      segZ,
-    );
-    terrainGeo.rotateX(-Math.PI / 2);
-
-    const posAttr = terrainGeo.attributes.position;
-    const vertexCount = posAttr.count;
-    const baseTerrainY = new Float32Array(vertexCount);
-    const terrainColors = new Float32Array(vertexCount * 3);
-
-    const deepColor = new THREE.Color(0x0d3326);
-    const contourColor = new THREE.Color(0x18c785);
-    const ridgeColor = new THREE.Color(0x289976);
-    const tempColor = new THREE.Color();
-
-    for (let i = 0; i < vertexCount; i++) {
-      const vx = posAttr.getX(i);
-      const vz = posAttr.getZ(i);
-
-      const distFromCenter = Math.abs(vx);
-      let yElev = -2.35;
-
-      if (distFromCenter > 3.5) {
-        const ridge = Math.pow(distFromCenter - 3.5, 1.24) * 0.36;
-        const wave =
-          Math.sin(vx * 0.36 + vz * 0.22) * 0.55 +
-          Math.cos(vx * 0.18 - vz * 0.3) * 0.4;
-        yElev += ridge + wave;
-      } else {
-        yElev += Math.sin(vz * 0.24) * 0.1;
-      }
-
-      posAttr.setY(i, yElev);
-      baseTerrainY[i] = yElev;
-
-      // Highlight topological contour bands with emerald bioluminescence
-      const normalizedHeight = Math.min(1, Math.max(0, (yElev + 2.4) / 5.5));
-      const isContourBand = Math.abs(((yElev + 10) * 1.6) % 1 - 0.5) < 0.14;
-      if (isContourBand && distFromCenter > 3.2) {
-        tempColor.copy(contourColor).lerp(ridgeColor, normalizedHeight * 0.5);
-      } else {
-        tempColor.copy(deepColor).lerp(ridgeColor, normalizedHeight * 0.45);
-      }
-
-      terrainColors[i * 3] = tempColor.r;
-      terrainColors[i * 3 + 1] = tempColor.g;
-      terrainColors[i * 3 + 2] = tempColor.b;
-    }
-
-    terrainGeo.setAttribute(
-      "color",
-      new THREE.BufferAttribute(terrainColors, 3),
-    );
-    posAttr.needsUpdate = true;
-    terrainGeo.computeVertexNormals();
-
-    const terrainBaseMat = new THREE.MeshStandardMaterial({
-      color: 0x04100c,
-      roughness: 0.92,
-      metalness: 0.08,
-      flatShading: true,
-    });
-    const terrainBaseMesh = new THREE.Mesh(terrainGeo, terrainBaseMat);
-    terrainBaseMesh.position.set(0, -0.03, -22);
-    worldGroup.add(terrainBaseMesh);
-
-    const wireframeMat = new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      wireframe: true,
-      transparent: true,
-      opacity: isMobile ? 0.34 : 0.52,
-    });
-    const terrainWireMesh = new THREE.Mesh(terrainGeo, wireframeMat);
-    terrainWireMesh.position.set(0, 0, -22);
-    worldGroup.add(terrainWireMesh);
-
-    // =========================================================================
-    // 2. MONOLITH GUIDE BEACONS & BIOME PORTALS
-    // =========================================================================
-    const portalGroup = new THREE.Group();
-    worldGroup.add(portalGroup);
-
-    const beaconZPositions = [6, -3, -12, -21, -30, -39];
-    const beaconGeo = new THREE.BoxGeometry(0.16, 4.8, 0.16);
-    const ringGeo = new THREE.TorusGeometry(0.58, 0.022, 6, 28);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x4eedb0,
-      transparent: true,
-      opacity: 0.68,
-    });
-
-    interface BeaconNode {
-      z: number;
-      x: number;
-      mat: InstanceType<typeof THREE.MeshStandardMaterial>;
-      ring: InstanceType<typeof THREE.Mesh>;
-    }
-
-    const beaconNodes: BeaconNode[] = [];
-    const disposableBeaconMats: InstanceType<typeof THREE.MeshStandardMaterial>[] = [];
-
-    beaconZPositions.forEach((bz, idx) => {
-      const isLeft = idx % 2 === 0;
-      const bx = isLeft ? -5.1 : 5.1;
-
-      const individualBeaconMat = new THREE.MeshStandardMaterial({
-        color: 0x0b251b,
-        emissive: 0x18c785,
-        emissiveIntensity: 0.35,
-        roughness: 0.28,
-        metalness: 0.82,
-      });
-      disposableBeaconMats.push(individualBeaconMat);
-
-      const beacon = new THREE.Mesh(beaconGeo, individualBeaconMat);
-      beacon.position.set(bx, 0.15, bz);
-      portalGroup.add(beacon);
-
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.set(bx, 1.85, bz);
-      ring.rotation.x = Math.PI / 2;
-      portalGroup.add(ring);
-
-      beaconNodes.push({ z: bz, x: bx, mat: individualBeaconMat, ring });
-    });
-
-    // Subtle aerial arch portals framing key biomes
-    const portalArchGeo = new THREE.BufferGeometry();
-    const archVerts = new Float32Array([
-      -5.1, -2.2, 0, -5.1, 3.8, 0,
-      -5.1, 3.8, 0, -3.2, 4.8, 0,
-       5.1, -2.2, 0,  5.1, 3.8, 0,
-       5.1, 3.8, 0,  3.2, 4.8, 0,
-    ]);
-    portalArchGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(archVerts, 3),
-    );
-    const portalArchMat = new THREE.LineBasicMaterial({
-      color: 0x18c785,
-      transparent: true,
-      opacity: 0.24,
-    });
-    [-3, -21, -35].forEach((az) => {
-      const arch = new THREE.LineSegments(portalArchGeo, portalArchMat);
-      arch.position.set(0, 0, az);
-      portalGroup.add(arch);
-    });
-
-    // =========================================================================
-    // 3. BIOLUMINESCENT SYNAPTIC KNOWLEDGE TREES
-    // =========================================================================
-    const sharedTrunkGeo = new THREE.CylinderGeometry(0.18, 0.34, 2.45, 6);
-    const sharedPineConeGeos = [
-      new THREE.ConeGeometry(1.42, 1.9, 6),
-      new THREE.ConeGeometry(1.12, 1.7, 6),
-      new THREE.ConeGeometry(0.82, 1.5, 6),
-    ];
-    const sharedCrystalGeo1 = new THREE.IcosahedronGeometry(1.12, 0);
-    const sharedCrystalGeo2 = new THREE.IcosahedronGeometry(0.76, 0);
-    const sharedNodeGeo = new THREE.OctahedronGeometry(0.09, 0);
-
-    const trunkMat = new THREE.MeshStandardMaterial({
-      color: 0x6b452d,
-      emissive: 0x26170e,
-      roughness: 0.78,
-      metalness: 0.16,
-      flatShading: true,
-    });
-
-    const nodeMat = new THREE.MeshBasicMaterial({
-      color: 0xf2c594,
-      transparent: true,
-      opacity: 0.9,
-    });
-
-    const wireframeConeMats = [
-      new THREE.LineBasicMaterial({
-        color: 0x22d68a,
-        transparent: true,
-        opacity: 0.46,
-      }),
-      new THREE.LineBasicMaterial({
-        color: 0xe0a36b,
-        transparent: true,
-        opacity: 0.46,
-      }),
-    ];
-
-    const sharedCircuitGeo = new THREE.BufferGeometry();
-    sharedCircuitGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(
-        new Float32Array([
-          // Root trace 1 -> Trunk spiral -> Canopy
-          -0.55, 0.02, 0.35, -0.22, 0.18, 0.14,
-          -0.22, 0.18, 0.14,  0.22, 0.92, -0.12,
-           0.22, 0.92, -0.12, -0.18, 1.68, 0.14,
-          -0.18, 1.68, 0.14,  0.14, 2.35, 0.06,
-          // Root trace 2 -> Secondary circuit vein
-           0.52, 0.02, -0.32,  0.22, 0.2, -0.14,
-           0.22, 0.2, -0.14, -0.2, 1.05, -0.15,
-          -0.2, 1.05, -0.15,  0.16, 1.95, 0.12,
-        ]),
-        3,
-      ),
-    );
-    const sharedCircuitMat = new THREE.LineBasicMaterial({
-      color: 0x4eedb0,
-      transparent: true,
-      opacity: 0.68,
-    });
-
-    const pulsingMaterials: InstanceType<typeof THREE.MeshStandardMaterial>[] = [];
-    const breathingCrowns: { group: InstanceType<typeof THREE.Group>; z: number }[] = [];
-    const crystalCrowns: InstanceType<typeof THREE.Group>[] = [];
-
-    /**
-     * Creates a procedural Knowledge Tree with root/trunk PCB circuit veins and synaptic crown.
-     * @param type - Tree morphology ('pine', 'crystal', or 'ancient')
-     * @param scale - Uniform scale multiplier
-     * @param treeZ - World Z coordinate used to phase-offset breathing animation
-     * @param hueShift - Hex color offset for organic diversity
-     * @returns Assembled Three.js Group
-     */
-    function createKnowledgeTree(
-      type: "pine" | "crystal" | "ancient",
-      scale: number,
-      treeZ: number,
-      hueShift = 0,
-    ): InstanceType<typeof THREE.Group> {
-      const tree = new THREE.Group();
-
-      const trunkMesh = new THREE.Mesh(sharedTrunkGeo, trunkMat);
-      trunkMesh.position.y = 1.22;
-      tree.add(trunkMesh);
-
-      const trunkLines = new THREE.LineSegments(
-        sharedCircuitGeo,
-        sharedCircuitMat,
-      );
-      tree.add(trunkLines);
-
-      // Glowing synaptic junction node on trunk
-      const junctionNode = new THREE.Mesh(sharedNodeGeo, nodeMat);
-      junctionNode.position.set(0.22, 0.92, -0.12);
-      tree.add(junctionNode);
-
-      const crownGroup = new THREE.Group();
-      tree.add(crownGroup);
-      breathingCrowns.push({ group: crownGroup, z: treeZ });
-
-      if (type === "pine" || type === "ancient") {
-        const foliageTiers = [
-          { y: 2.32, color: 0x144937, emissive: 0x0b3325 },
-          { y: 3.32, color: 0x1a5c45, emissive: 0x104532 },
-          { y: 4.22, color: 0x227558, emissive: 0x155940 },
-        ];
-
-        foliageTiers.forEach((tier, tIdx) => {
-          const leafMat = new THREE.MeshStandardMaterial({
-            color: tier.color + hueShift,
-            emissive: tier.emissive,
-            emissiveIntensity: 0.36,
-            roughness: 0.44,
-            metalness: 0.24,
-            flatShading: true,
-          });
-          pulsingMaterials.push(leafMat);
-
-          const coneMesh = new THREE.Mesh(sharedPineConeGeos[tIdx], leafMat);
-          coneMesh.position.y = tier.y;
-          coneMesh.rotation.y = tIdx * 0.78;
-          crownGroup.add(coneMesh);
-
-          if ((tIdx === 2 || type === "ancient") && !isMobile) {
-            const wireGeo = new THREE.WireframeGeometry(
-              sharedPineConeGeos[tIdx],
-            );
-            const wireMesh = new THREE.LineSegments(
-              wireGeo,
-              wireframeConeMats[tIdx % 2],
-            );
-            wireMesh.position.y = tier.y;
-            wireMesh.rotation.y = tIdx * 0.78;
-            wireMesh.scale.setScalar(1.03);
-            crownGroup.add(wireMesh);
-          }
-        });
-      } else {
-        const crystalMat = new THREE.MeshStandardMaterial({
-          color: 0x1b674e + hueShift,
-          emissive: 0x12523c,
-          emissiveIntensity: 0.46,
-          roughness: 0.28,
-          metalness: 0.42,
-          flatShading: true,
-        });
-        pulsingMaterials.push(crystalMat);
-        crystalCrowns.push(crownGroup);
-
-        const crown1 = new THREE.Mesh(sharedCrystalGeo1, crystalMat);
-        crown1.position.y = 2.55;
-        crownGroup.add(crown1);
-
-        const crown2 = new THREE.Mesh(sharedCrystalGeo2, crystalMat);
-        crown2.position.set(0.35, 3.45, 0.1);
-        crownGroup.add(crown2);
-
-        if (!isMobile) {
-          const wireGeo = new THREE.WireframeGeometry(sharedCrystalGeo1);
-          const wireMesh = new THREE.LineSegments(
-            wireGeo,
-            wireframeConeMats[1],
-          );
-          wireMesh.position.y = 2.55;
-          wireMesh.scale.setScalar(1.045);
-          crownGroup.add(wireMesh);
-        }
-      }
-
-      tree.scale.setScalar(scale);
-      return tree;
-    }
-
-    const treeGroup = new THREE.Group();
-    worldGroup.add(treeGroup);
-
-    const treeConfigs: TreeConfig[] = [
-      { x: -5.6, y: -2.3, z: 8, scale: 1.15, type: "pine" },
-      { x: -7.6, y: -2.1, z: 3, scale: 1.45, type: "crystal", hueShift: 0x04160a },
-      { x: -5.4, y: -2.3, z: -3, scale: 0.98, type: "pine" },
-      { x: -8.5, y: -2.0, z: -10, scale: 1.62, type: "ancient", hueShift: 0x061e0d },
-      { x: -6.2, y: -2.25, z: -18, scale: 1.18, type: "crystal" },
-      { x: -7.5, y: -2.15, z: -27, scale: 1.42, type: "pine" },
-      { x: -5.8, y: -2.3, z: -37, scale: 1.12, type: "crystal" },
-      { x: 5.6, y: -2.3, z: 9, scale: 1.1, type: "crystal" },
-      { x: 7.8, y: -2.15, z: 4, scale: 1.42, type: "pine", hueShift: 0x05180c },
-      { x: 5.5, y: -2.3, z: -2, scale: 0.96, type: "crystal" },
-      { x: 8.2, y: -2.0, z: -9, scale: 1.66, type: "ancient" },
-      { x: 6.4, y: -2.25, z: -18, scale: 1.2, type: "pine", hueShift: 0x041408 },
-      { x: 7.6, y: -2.15, z: -28, scale: 1.46, type: "crystal" },
-      { x: 5.9, y: -2.3, z: -38, scale: 1.08, type: "pine" },
-    ];
-
-    treeConfigs.forEach((cfg) => {
-      const tree = createKnowledgeTree(cfg.type, cfg.scale, cfg.z, cfg.hueShift);
-      tree.position.set(cfg.x, cfg.y, cfg.z);
-      tree.rotation.y = Math.random() * Math.PI * 2;
-      treeGroup.add(tree);
-    });
-
-    // =========================================================================
-    // 4. INTERACTIVE KNOWLEDGE SPORES & SYNAPTIC FIREFLIES
-    // =========================================================================
-    const sporeCount = isMobile ? 260 : 720;
-    const sporePositions = new Float32Array(sporeCount * 3);
-    const sporeColors = new Float32Array(sporeCount * 3);
-    const sporeStates: SporeState[] = [];
-
-    for (let i = 0; i < sporeCount; i++) {
-      const bx = (Math.random() - 0.5) * 32;
-      const by = -2.0 + Math.random() * 11.5;
-      const bz = 12 - Math.random() * 62;
-
-      sporePositions[i * 3] = bx;
-      sporePositions[i * 3 + 1] = by;
-      sporePositions[i * 3 + 2] = bz;
-
-      sporeStates.push({
-        bx,
-        by,
-        bz,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.55 + Math.random() * 0.85,
-      });
-
-      const randColor = Math.random();
-      if (randColor > 0.62) {
-        // Warm Wood Amber (#e0a36b)
-        sporeColors[i * 3] = 0.88;
-        sporeColors[i * 3 + 1] = 0.64;
-        sporeColors[i * 3 + 2] = 0.42;
-      } else if (randColor > 0.48) {
-        // Firefly Warm Gold (#f2c594)
-        sporeColors[i * 3] = 0.95;
-        sporeColors[i * 3 + 1] = 0.77;
-        sporeColors[i * 3 + 2] = 0.58;
-      } else {
-        // Bioluminescent Emerald (#22d68a)
-        sporeColors[i * 3] = 0.13;
-        sporeColors[i * 3 + 1] = 0.84;
-        sporeColors[i * 3 + 2] = 0.54;
-      }
-    }
-
-    const sporeGeo = new THREE.BufferGeometry();
-    const sporePosAttr = new THREE.BufferAttribute(sporePositions, 3);
-    sporeGeo.setAttribute("position", sporePosAttr);
-    sporeGeo.setAttribute("color", new THREE.BufferAttribute(sporeColors, 3));
-
-    const sporeMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.06 : 0.08,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.84,
-      sizeAttenuation: true,
-    });
-    const sporeSystem = new THREE.Points(sporeGeo, sporeMat);
-    scene.add(sporeSystem);
-
-    // =========================================================================
-    // 5. INTERACTION TRACKING, SCROLL RESONANCE & CAPABILITY CHANNEL SYNC
-    // =========================================================================
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let scrollResonance = 0;
-    let lastScrollY = window.scrollY;
-    let channelImpulse = 0;
-
-    let targetMouseX = 0;
-    let currentMouseX = 0;
-    let targetMouseY = 0;
-    let currentMouseY = 0;
-
-    function onScroll(): void {
-      const currentY = window.scrollY;
-      const delta = Math.abs(currentY - lastScrollY);
-      lastScrollY = currentY;
-      scrollResonance = Math.min(1.0, scrollResonance + delta * 0.004);
-
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      targetProgress = Math.min(1, Math.max(0, currentY / maxScroll));
-    }
-
-    function onPointerMove(e: MouseEvent): void {
-      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
-    }
-
-    function onCapabilityChange(event: Event): void {
-      const shortCode = (event as CustomEvent<{ short?: string }>).detail?.short ?? "BE";
-      const palette = CAPABILITY_PALETTES[shortCode] ?? CAPABILITY_PALETTES.BE;
-      targetCoreColor.setHex(palette.core);
-      targetAccentColor.setHex(palette.accent);
-      channelImpulse = 1.0;
-    }
-
-    let resizeTimer = 0;
-    function onResize(): void {
-      if (!canvas || !container) return;
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        const w = container.clientWidth || window.innerWidth;
-        const h = container.clientHeight || window.innerHeight;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      }, 100);
-    }
-
-    onScroll();
-    currentProgress = targetProgress;
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("portfolio:capability-change", onCapabilityChange);
-    if (!isMobile) {
-      window.addEventListener("mousemove", onPointerMove, { passive: true });
-    }
-    window.addEventListener("resize", onResize, { passive: true });
-
-    // =========================================================================
-    // 6. ANIMATION & RENDER LOOP
-    // =========================================================================
-    let animId = 0;
-    let startTime = performance.now();
-    let isVisible = true;
-
-    function onVisibilityChange(): void {
-      isVisible = !document.hidden;
-      if (isVisible) {
-        startTime = performance.now();
-        if (!animId) animId = requestAnimationFrame(animate);
-      } else if (animId) {
-        cancelAnimationFrame(animId);
-        animId = 0;
-      }
-    }
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    function animate(): void {
-      animId = requestAnimationFrame(animate);
-      if (!isVisible) return;
-
-      const elapsed = (performance.now() - startTime) * 0.001;
-
-      const lerpFactor = prefersReducedMotion ? 0.03 : 0.055;
-      currentProgress += (targetProgress - currentProgress) * lerpFactor;
-      currentMouseX += (targetMouseX - currentMouseX) * 0.045;
-      currentMouseY += (targetMouseY - currentMouseY) * 0.045;
-
-      // Decay impulses smoothly
-      scrollResonance *= 0.94;
-      channelImpulse *= 0.95;
-
-      // Smoothly interpolate scene palette toward active TechTrail capability channel
-      movingCoreLight.color.lerp(targetCoreColor, 0.05);
-      cyanPointLight.color.lerp(targetAccentColor, 0.05);
-      ringMat.color.lerp(targetCoreColor, 0.05);
-
-      // 6-Biome Spatial Camera Trajectory (Canopy -> Roots -> Trail -> Grove -> Portals -> Sanctuary)
-      const startZ = 14.2;
-      const endZ = -35.0;
-      const targetCamZ = startZ + (endZ - startZ) * currentProgress;
-
-      const lateralSway = Math.sin(currentProgress * Math.PI * 2.0) * 0.55;
-      const targetCamX = currentMouseX * 0.82 + lateralSway;
-      const targetCamY = 2.15 - currentProgress * 0.95 + currentMouseY * 0.28;
-
-      camera.position.z = targetCamZ;
-      camera.position.y = targetCamY;
-      camera.position.x = targetCamX;
-
-      const lookTargetZ = targetCamZ - 12;
-      camera.lookAt(lateralSway * 0.45, 0.45, lookTargetZ);
-
-      // Ground Resonance: subtle wave traveling outward from camera along terrain
-      if (!isMobile && scrollResonance > 0.015) {
-        for (let i = 0; i < vertexCount; i++) {
-          const worldZ = posAttr.getZ(i) - 22;
-          const distZ = Math.abs(worldZ - targetCamZ);
-          const ripple =
-            Math.sin(distZ * 0.45 - elapsed * 5.0) *
-            Math.exp(-distZ * 0.08) *
-            0.22 *
-            scrollResonance;
-          posAttr.setY(i, baseTerrainY[i] + ripple);
-        }
-        posAttr.needsUpdate = true;
-      }
-
-      // Moving core light & proximity-activated Beacon PointLight (5 -> 25 intensity)
-      movingCoreLight.position.z = targetCamZ - 7;
-      movingCoreLight.position.x = targetCamX;
-      movingCoreLight.intensity =
-        15 + Math.sin(elapsed * 1.8) * 3 + channelImpulse * 10;
-      cyanPointLight.intensity = 17 + Math.cos(elapsed * 1.4) * 2.5;
-
-      let closestBeacon: BeaconNode | null = null;
-      let minBeaconDist = Infinity;
-
-      beaconNodes.forEach((node, idx) => {
-        node.ring.rotation.z = elapsed * (0.65 + idx * 0.1) + channelImpulse * 1.2;
-        const dist = Math.abs(targetCamZ - 6 - node.z);
-        const proximity = Math.max(0, 1 - dist / 12);
-        node.mat.emissiveIntensity = 0.28 + proximity * 0.95 + channelImpulse * 0.4;
-        node.ring.scale.setScalar(1 + proximity * 0.22);
-
-        if (dist < minBeaconDist) {
-          minBeaconDist = dist;
-          closestBeacon = node;
-        }
-      });
-
-      if (closestBeacon) {
-        const activeNode = closestBeacon as BeaconNode;
-        const beaconProximity = Math.max(0, 1 - minBeaconDist / 12);
-        beaconSpotLight.position.set(activeNode.x, 2.2, activeNode.z);
-        beaconSpotLight.intensity = 5 + beaconProximity * 20;
-      }
-
-      // Breathing synaptic crowns & crystal channel resonance
-      breathingCrowns.forEach(({ group, z }) => {
-        const breath = 1 + Math.sin(elapsed * 1.5 + z * 0.35) * 0.026;
-        group.scale.set(breath, 1 + (breath - 1) * 1.35, breath);
-      });
-
-      crystalCrowns.forEach((crown, idx) => {
-        crown.rotation.y =
-          elapsed * 0.18 + idx * 0.9 + channelImpulse * Math.PI * 0.35;
-      });
-
-      pulsingMaterials.forEach((mat, mIdx) => {
-        mat.emissiveIntensity =
-          0.3 +
-          Math.sin(elapsed * 2.1 + mIdx * 0.45) * 0.14 +
-          channelImpulse * 0.35;
-      });
-
-      // Interactive Spores (Perlin-style float + cursor magnetic repulsion)
-      if (!isMobile) {
-        const mouseWorldX = currentMouseX * 7.2 + lateralSway;
-        const mouseWorldY = 1.2 - currentMouseY * 3.8;
-
-        for (let i = 0; i < sporeCount; i++) {
-          const state = sporeStates[i];
-          let px = state.bx + Math.sin(elapsed * state.speed + state.phase) * 0.38;
-          let py =
-            state.by + Math.cos(elapsed * state.speed * 0.82 + state.phase) * 0.32;
-          const pz = state.bz;
-
-          const zNearCamera = Math.abs(pz - (targetCamZ - 8)) < 16;
-          if (zNearCamera) {
-            const dx = px - mouseWorldX;
-            const dy = py - mouseWorldY;
-            const distSq = dx * dx + dy * dy;
-
-            if (distSq < 11.5) {
-              const dist = Math.sqrt(distSq) || 0.001;
-              const push = (3.4 - dist) * 0.24;
-              px += (dx / dist) * push;
-              py += (dy / dist) * push;
-            }
-          }
-
-          sporePositions[i * 3] = px;
-          sporePositions[i * 3 + 1] = py;
-          sporePositions[i * 3 + 2] = pz;
-        }
-        sporePosAttr.needsUpdate = true;
-      }
-
-      sporeSystem.rotation.y = elapsed * 0.006;
-
-      renderer.render(scene, camera);
-    }
-
-    renderer.render(scene, camera);
-
-    requestAnimationFrame(() => {
-      canvas.classList.add("is-visible");
-    });
-
-    if (!prefersReducedMotion) {
-      animate();
-    }
-
-    return () => {
-      if (animId) cancelAnimationFrame(animId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("portfolio:capability-change", onCapabilityChange);
-      window.removeEventListener("mousemove", onPointerMove);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-
-      terrainGeo.dispose();
-      terrainBaseMat.dispose();
-      wireframeMat.dispose();
-      beaconGeo.dispose();
-      disposableBeaconMats.forEach((m) => m.dispose());
-      ringGeo.dispose();
-      ringMat.dispose();
-      portalArchGeo.dispose();
-      portalArchMat.dispose();
-      sharedTrunkGeo.dispose();
-      sharedPineConeGeos.forEach((g) => g.dispose());
-      sharedCrystalGeo1.dispose();
-      sharedCrystalGeo2.dispose();
-      sharedNodeGeo.dispose();
-      sharedCircuitGeo.dispose();
-      sharedCircuitMat.dispose();
-      trunkMat.dispose();
-      nodeMat.dispose();
-      wireframeConeMats.forEach((m) => m.dispose());
-      pulsingMaterials.forEach((m) => m.dispose());
-      sporeGeo.dispose();
-      sporeMat.dispose();
-      renderer.dispose();
-    };
-  }
-
-  /**
-   * Schedules initialization of 3D system depth using an idle/interaction strategy
-   * so critical DOM, fonts, and LCP imagery paint first with zero blocking.
-   */
-  function scheduleSystemDepth(): void {
+  import type { Forest } from "../../lib/forest/engine";
+
+  const root = document.documentElement;
+  const container = document.querySelector<HTMLElement>(".system-depth-container")!;
+  const canvas = document.querySelector<HTMLCanvasElement>("#system-depth-canvas")!;
+  const hud = document.querySelector<HTMLElement>("#forest-hud")!;
+  const part = <T extends Element = HTMLElement>(name: string) => hud.querySelector<T>(`[data-${name}]`)!;
+  const exitButton = part("forest-exit");
+  const hint = part("forest-hint");
+  const visitor = part<SVGPathElement>("map-visitor");
+  const stationLinks = Array.from(hud.querySelectorAll<HTMLAnchorElement>("[data-forest-station]"));
+  const mapStations = Array.from(hud.querySelectorAll<SVGGElement>("[data-map-station]"));
+  const enterButton = document.querySelector<HTMLButtonElement>("[data-forest-enter]");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let forest: Promise<Forest> | null = null;
+  let activeForest: Forest | null = null;
+  let walking = false;
+  let hintTimer = 0;
+  let activeStation = -1;
+  let afterExit: (() => void) | null = null;
+
+  function supportsWebGL(): boolean {
     try {
-      const testCanvas = document.createElement("canvas");
-      const gl =
-        testCanvas.getContext("webgl") ||
-        testCanvas.getContext("experimental-webgl");
-      if (!gl) return;
+      const context = document.createElement("canvas").getContext("webgl2");
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(context);
     } catch {
+      return false;
+    }
+  }
+
+  /** Loads Three.js and the scene once; later calls share the same promise. */
+  function loadForest(): Promise<Forest> {
+    forest ??= import("../../lib/forest/engine")
+      .then(({ createForest }) =>
+        createForest({
+          canvas,
+          container,
+          reducedMotion,
+          walkElements: {
+            look: part("forest-look"),
+            stick: part("forest-stick"),
+            knob: part("forest-knob"),
+          },
+          onStation: showStation,
+          onMove: (x, z, yaw) =>
+            visitor.setAttribute(
+              "transform",
+              `translate(${x.toFixed(1)} ${z.toFixed(1)}) rotate(${((-yaw * 180) / Math.PI).toFixed(0)})`,
+            ),
+          onContextLost: () => {
+            canvas.classList.remove("is-visible");
+            if (walking) requestExit();
+          },
+          onContextRestored: () => canvas.classList.add("is-visible"),
+        }),
+      )
+      .then((instance) => {
+        activeForest = instance;
+        canvas.classList.add("is-visible");
+        if (import.meta.env.DEV) (window as any).__forest = instance;
+        return instance;
+      });
+    forest.catch((error) => {
+      // The poster stays in place, and a click on the button may try again.
+      console.warn("Forest scene unavailable", error);
+      forest = null;
+    });
+    return forest;
+  }
+
+  function showStation(index: number): void {
+    activeStation = index;
+    stationLinks.forEach((link, i) => (link.hidden = i !== index));
+    mapStations.forEach((node, i) => node.classList.toggle("is-near", i === index));
+  }
+
+  function setPageInert(inert: boolean): void {
+    document
+      .querySelectorAll<HTMLElement>("body > header, body > main, body > footer, body > .skip-link")
+      .forEach((element) => (element.inert = inert));
+    root.classList.toggle("forest-walking", inert);
+    hud.hidden = !inert;
+  }
+
+  async function enterForest(): Promise<void> {
+    if (walking || !enterButton || enterButton.getAttribute("aria-busy") === "true") return;
+    enterButton.setAttribute("aria-busy", "true");
+    try {
+      const instance = await loadForest();
+      walking = true;
+      // Gives the browser/phone Back button something to undo: leaving the forest.
+      history.pushState({ forest: true }, "");
+      setPageInert(true);
+      instance.enterWalk();
+      exitButton.focus({ preventScroll: true });
+      hint.classList.add("is-visible");
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => hint.classList.remove("is-visible"), 7000);
+    } catch {
+      enterButton.hidden = true;
+    } finally {
+      enterButton.removeAttribute("aria-busy");
+    }
+  }
+
+  /** Every exit goes through history, so Esc, the button and Back behave the same. */
+  function requestExit(): void {
+    if (!walking) return;
+    if (history.state?.forest) history.back();
+    else leaveForest();
+  }
+
+  function leaveForest(): void {
+    if (!walking) return;
+    walking = false;
+    activeForest?.exitWalk();
+    setPageInert(false);
+    const action = afterExit;
+    afterExit = null;
+    if (action) requestAnimationFrame(action);
+    else enterButton?.focus({ preventScroll: true });
+  }
+
+  function openStation(link: HTMLAnchorElement): void {
+    const href = link.getAttribute("href") ?? "";
+    if (!href.startsWith("#")) {
+      // Replace the forest history entry so Back returns to the page itself.
+      location.replace(href);
       return;
     }
-
-    let hasStarted = false;
-
-    const start = () => {
-      if (hasStarted) return;
-      hasStarted = true;
-      cleanupListeners();
-      initSystemDepth();
+    afterExit = () => {
+      history.pushState(null, "", href);
+      document.querySelector(href)?.scrollIntoView();
     };
+    requestExit();
+  }
 
-    const cleanupListeners = () => {
-      window.removeEventListener("scroll", onFirstInteraction);
-      window.removeEventListener("pointerdown", onFirstInteraction);
-      window.removeEventListener("touchstart", onFirstInteraction);
-      window.removeEventListener("keydown", onFirstInteraction);
-    };
-
-    const onFirstInteraction = () => {
-      start();
-    };
-
-    window.addEventListener("scroll", onFirstInteraction, {
-      passive: true,
-      once: true,
+  function bindWalking(): void {
+    enterButton?.addEventListener("click", enterForest);
+    exitButton.addEventListener("click", requestExit);
+    window.addEventListener("popstate", leaveForest);
+    window.addEventListener("keydown", (event) => {
+      if (!walking || event.repeat) return;
+      if (event.key === "Escape") requestExit();
+      else if (event.code === "KeyE" && stationLinks[activeStation]) openStation(stationLinks[activeStation]);
     });
-    window.addEventListener("pointerdown", onFirstInteraction, {
-      passive: true,
-      once: true,
-    });
-    window.addEventListener("touchstart", onFirstInteraction, {
-      passive: true,
-      once: true,
-    });
-    window.addEventListener("keydown", onFirstInteraction, {
-      passive: true,
-      once: true,
-    });
+    stationLinks.forEach((link) =>
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        openStation(link);
+      }),
+    );
+  }
 
-    const deferUntilIdle = () => {
-      if ("requestIdleCallback" in window) {
-        (window as any).requestIdleCallback(
-          () => {
-            setTimeout(start, 200);
-          },
-          { timeout: 2000 },
-        );
-      } else {
-        setTimeout(start, 400);
-      }
-    };
-
-    if (document.readyState === "complete") {
-      deferUntilIdle();
-    } else {
-      window.addEventListener("load", deferUntilIdle, { once: true });
+  /**
+   * Starts the scene when the browser is idle or on the first interaction, so text,
+   * fonts and the poster paint first.
+   */
+  function scheduleSystemDepth(): void {
+    if (!supportsWebGL()) {
+      if (enterButton) enterButton.hidden = true;
+      return;
     }
+    root.classList.add("forest-ready");
+    bindWalking();
+
+    // Data saver: keep the poster and only download the scene when asked.
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+
+    const triggers = ["scroll", "pointerdown", "keydown"] as const;
+    const start = () => {
+      triggers.forEach((name) => window.removeEventListener(name, start));
+      if (!forest) void loadForest().catch(() => undefined);
+    };
+    triggers.forEach((name) => window.addEventListener(name, start, { passive: true }));
+
+    const whenIdle = () =>
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(start, { timeout: 2000 })
+        : setTimeout(start, 400);
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+  }
+
+  /**
+   * Quiets the 3D forest once the visitor scrolls past the hero so section
+   * content stays the focus. Opacity-only change keeps it on the compositor.
+   */
+  function bindBackdropDimming(): void {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      container.classList.toggle("is-dimmed", window.scrollY > window.innerHeight * 0.6);
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
+    update();
   }
 
   scheduleSystemDepth();
+  bindBackdropDimming();
 </script>
 
 <style>
   .system-depth-container {
     position: fixed;
     inset: 0;
+    /* Large viewport height: the canvas must not resize when mobile toolbars slide away */
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
     transform: translateZ(0);
+    transition: opacity 700ms ease;
+  }
+
+  .system-depth-container.is-dimmed {
+    opacity: 0.32;
   }
 
   .system-depth-container.is-subpage {
     opacity: 0.62;
   }
 
+  .forest-poster,
   #system-depth-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
-    display: block;
-    pointer-events: none;
+    max-width: none;
+  }
+
+  .forest-poster {
+    object-fit: cover;
+  }
+
+  #system-depth-canvas {
     opacity: 0;
     transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity;
   }
 
   #system-depth-canvas.is-visible {
     opacity: 1;
   }
 
-  /* Soft gradient vignette to guarantee WCAG AAA foreground text legibility */
+  /* Side scrims keep hero copy (left) and profile index (right) legible over the forest */
   .system-depth-overlay {
     position: absolute;
     inset: 0;
+    transition: opacity 900ms ease;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(10, 14, 11, 0.72) 0%,
+        rgba(10, 14, 11, 0.42) 34%,
+        rgba(10, 14, 11, 0.12) 50%,
+        rgba(10, 14, 11, 0.64) 64%,
+        rgba(10, 14, 11, 0.76) 100%
+      ),
+      linear-gradient(180deg, rgba(10, 14, 11, 0.4), transparent 22%, transparent 70%, rgba(10, 14, 11, 0.6));
+  }
+
+  @media (max-width: 860px) {
+    .system-depth-overlay {
+      background: linear-gradient(180deg, rgba(10, 14, 11, 0.54), rgba(10, 14, 11, 0.68));
+    }
+  }
+
+  /* --- Walking mode ------------------------------------------------------- */
+  :global(html.forest-walking) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  :global(html.forest-walking) .system-depth-container {
+    opacity: 1;
+  }
+
+  :global(html.forest-walking) .system-depth-overlay {
+    opacity: 0;
+  }
+
+  :global(body > header),
+  :global(body > main),
+  :global(body > footer) {
+    transition: opacity 420ms ease;
+  }
+
+  :global(html.forest-walking body > header),
+  :global(html.forest-walking body > main),
+  :global(html.forest-walking body > footer),
+  :global(html.forest-walking .forest-growth-track) {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 420ms ease,
+      visibility 0s 420ms;
+  }
+
+  .forest-hud {
+    --hud-gap: 16px;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    color: var(--text-main);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    animation: hud-in 700ms 500ms ease backwards;
+  }
+
+  .forest-hud[hidden],
+  .forest-station[hidden] {
+    display: none;
+  }
+
+  @keyframes hud-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .forest-look {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .forest-look:active {
+    cursor: grabbing;
+  }
+
+  .forest-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .forest-map {
+    position: absolute;
+    top: calc(var(--hud-gap) + env(safe-area-inset-top));
+    left: calc(var(--hud-gap) + env(safe-area-inset-left));
+    height: 214px;
     pointer-events: none;
-    background: radial-gradient(
-      ellipse at 50% 50%,
-      transparent 34%,
-      rgba(12, 16, 13, 0.44) 80%,
-      rgba(10, 14, 11, 0.82) 100%
-    );
+    filter: drop-shadow(0 6px 18px rgb(0 0 0 / 30%));
+  }
+
+  .map-ground {
+    fill: rgb(16 32 25 / 88%);
+    stroke: rgb(242 197 148 / 45%);
+  }
+  .map-tree {
+    fill: rgb(84 132 78 / 55%);
+  }
+  .map-river {
+    fill: none;
+    stroke: #4fb0b8;
+    stroke-width: 4.4;
+  }
+  .map-path {
+    fill: none;
+    stroke: var(--wood-soft);
+    stroke-width: 1.7;
+  }
+  .map-plaza {
+    fill: #35483f;
+    stroke: var(--wood-soft);
+    stroke-width: 1.4;
+  }
+  .map-station circle {
+    fill: #10211a;
+    stroke: var(--brand-soft);
+    stroke-width: 1.2;
+  }
+  .map-station text {
+    fill: var(--text-main);
+    font: 600 7.6px var(--font-mono);
+    text-anchor: middle;
+  }
+  .map-station.is-near circle {
+    fill: #0f7a50;
+    stroke-width: 2;
+  }
+  .map-visitor {
+    fill: #fff;
+    stroke: #0b1a14;
+    stroke-width: 1.4;
+  }
+
+  .forest-exit,
+  .forest-station {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    gap: 12px;
+    padding: 0 18px;
+    border: 1px solid var(--border-wood);
+    border-radius: var(--radius-small);
+    background: rgb(16 28 22 / 92%);
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--duration-fast) ease;
+  }
+
+  .forest-exit:hover,
+  .forest-station:hover {
+    background: rgb(30 52 41 / 96%);
+  }
+
+  .forest-exit {
+    position: absolute;
+    top: calc(var(--hud-gap) + env(safe-area-inset-top));
+    right: calc(var(--hud-gap) + env(safe-area-inset-right));
+  }
+
+  kbd {
+    padding: 2px 7px;
+    border: 1px solid rgb(255 255 255 / 24%);
+    border-radius: 5px;
+    color: var(--text-secondary);
+    font: 600 0.7rem var(--font-mono);
+  }
+
+  .forest-stations {
+    position: absolute;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    transform: translateX(-50%);
+  }
+
+  .forest-station-number {
+    color: var(--wood-bright);
+    font-family: var(--font-mono);
+  }
+
+  .forest-station-open {
+    color: var(--brand-soft);
+  }
+
+  .forest-hint {
+    position: absolute;
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: var(--radius-small);
+    background: rgb(16 28 22 / 86%);
+    font-size: 0.82rem;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 600ms ease;
+  }
+
+  .forest-hint.is-visible {
+    opacity: 1;
+  }
+
+  .hint-touch,
+  .forest-stick {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .hint-mouse,
+    .forest-hud kbd {
+      display: none;
+    }
+
+    .hint-touch {
+      display: inline;
+    }
+
+    .forest-hint {
+      bottom: calc(196px + env(safe-area-inset-bottom));
+    }
+
+    .forest-stations {
+      bottom: calc(196px + env(safe-area-inset-bottom));
+    }
+
+    .forest-stick {
+      position: absolute;
+      bottom: calc(34px + env(safe-area-inset-bottom));
+      left: calc(26px + env(safe-area-inset-left));
+      display: grid;
+      width: 128px;
+      height: 128px;
+      place-items: center;
+      border: 2px solid rgb(255 255 255 / 42%);
+      border-radius: 50%;
+      background: rgb(16 28 22 / 38%);
+      touch-action: none;
+    }
+
+    .forest-stick span {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgb(246 244 238 / 88%);
+      box-shadow: 0 4px 14px rgb(0 0 0 / 32%);
+    }
+  }
+
+  @media (max-width: 640px), (max-height: 480px) {
+    .forest-map {
+      height: 148px;
+    }
+  }
+
+  /* Phone in landscape: the prompt moves beside the stick instead of above it */
+  @media (pointer: coarse) and (max-height: 480px) {
+    .forest-stations,
+    .forest-hint {
+      bottom: calc(28px + env(safe-area-inset-bottom));
+    }
   }
 </style>

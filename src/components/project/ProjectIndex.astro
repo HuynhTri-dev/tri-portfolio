@@ -4,6 +4,7 @@
  * @description Image-first project showcase with visual preview cards for live running systems, deep-dive case studies, and a sleek GitHub repository list.
  */
 import { projects } from "../../data/projects";
+import { optimizedImage } from "../../lib/utils/image";
 
 const activeProjects = projects.filter((p) => p.group === "active");
 const caseStudyProjects = projects.filter((p) => p.group === "case-study");
@@ -122,7 +123,7 @@ const filters = [
           <!-- Visual Image Preview -->
           <a href={project.href} class="card-media" aria-label={project.title}>
             {project.image ? (
-              <img src={project.image} alt={project.title} loading="lazy" />
+              <img src={optimizedImage(project.image)} alt={project.title} loading="lazy" decoding="async" />
             ) : (
               <div class="media-placeholder"><i class="fa-solid fa-layer-group"></i></div>
             )}
@@ -222,7 +223,7 @@ const filters = [
           <!-- Visual Image Preview -->
           <a href={project.href} class="card-media" aria-label={project.title}>
             {project.image ? (
-              <img src={project.image} alt={project.title} loading="lazy" />
+              <img src={optimizedImage(project.image)} alt={project.title} loading="lazy" decoding="async" />
             ) : (
               <div class="media-placeholder"><i class="fa-solid fa-laptop-code"></i></div>
             )}
@@ -315,7 +316,7 @@ const filters = [
             <span class="repo-index">{String(index + 1).padStart(2, "0")}</span>
             <div class="repo-mini-thumb">
               {project.image ? (
-                <img src={project.image} alt={project.title} loading="lazy" />
+                <img src={optimizedImage(project.image)} alt={project.title} loading="lazy" decoding="async" />
               ) : (
                 <i class="fa-solid fa-code"></i>
               )}

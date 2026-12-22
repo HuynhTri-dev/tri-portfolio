@@ -6,6 +6,7 @@
  */
 import { getCollection } from "astro:content";
 import SectionHeading from "../ui/SectionHeading.astro";
+import { optimizedImage } from "../../lib/utils/image";
 
 const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order,
@@ -29,7 +30,7 @@ const featuredProjects = allProjects.slice(0, 6);
           <!-- Layer 1: Visual 16:9 Media Preview -->
           <div class="project-media">
             {project.data.image ? (
-              <img src={project.data.image} alt={project.data.title} loading="lazy" />
+              <img src={optimizedImage(project.data.image)} alt={project.data.title} loading="lazy" />
             ) : (
               <div class="media-fallback" aria-hidden="true">
                 <i class="fa-solid fa-layer-group" />
